@@ -38,6 +38,7 @@ on:
       - components/RoleGuard.tsx
       - components/AppShell.tsx
       - 'app/**/manage/**'
+      - database/saas/102_option1_verified_academy_subscription_boundary.sql
       - .github/workflows/saas-two-tenant-e2e.yml
   workflow_dispatch:
 concurrency:
