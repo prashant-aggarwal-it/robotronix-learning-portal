@@ -76,10 +76,10 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxPreviewMark{height:27px;width:27px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(140deg,#6738c7,#b935a2);color:#fff;font-weight:900;font-size:13px}
  .rxPreviewLabel{font-size:10px;font-weight:800;color:#718098;border:1px solid #e4eaf2;background:#f8fafc;border-radius:30px;padding:6px 10px;white-space:nowrap;letter-spacing:.04em}
  .rxPreviewContent{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:300px}
- .rxPreviewSide{background:linear-gradient(180deg,#293451,#313e5b);color:#e9edfa;border-right:1px solid #28344e;padding:20px 13px;display:flex;flex-direction:column;gap:6px}
- .rxPreviewSideTitle{font-size:9px;letter-spacing:.16em;color:#aebad3;font-weight:850;margin:3px 9px 13px}
- .rxPreviewNav{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;font-size:12px;font-weight:650;color:#dce4f4}
- .rxPreviewNav.active{background:#ffffff20;color:#fff;box-shadow:inset 3px 0 0 #c8a0ff}
+ .rxPreviewSide{background:linear-gradient(165deg,#51316f 0%,#62417d 55%,#4b376c 100%);color:#f6f0fc;border-right:1px solid #674883;padding:20px 13px;display:flex;flex-direction:column;gap:6px}
+ .rxPreviewSideTitle{font-size:9px;letter-spacing:.16em;color:#d8c5e9;font-weight:850;margin:3px 9px 13px}
+ .rxPreviewNav{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;font-size:12px;font-weight:650;color:#eee5f6}
+ .rxPreviewNav.active{background:#ffffff29;color:#fff;box-shadow:inset 3px 0 0 #f2a6e0}
  .rxPreviewNav svg{width:17px;height:17px;flex-shrink:0}
  .rxPreviewMain{padding:22px 24px 25px;min-width:0;background:#f7f9fd}
  .rxPreviewHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
