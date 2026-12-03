@@ -498,6 +498,7 @@ async function run(){
      label+" SaaS Academy displays the original shared Admin sidebar");
     const suiteHeader=page.locator(".suiteUnifiedHeader");
     await suiteHeader.waitFor({timeout:30000});
+    await suiteHeader.getByRole("navigation",{name:"Switch application"}).waitFor({timeout:30000});
     assert(await suiteHeader.getByRole("navigation",{name:"Switch application"}).isVisible(),
      label+" shared Suite application navigation above original Academy sidebar");
     assert(await suiteHeader.getByRole("combobox",{name:"Active organization"}).isVisible(),
@@ -511,6 +512,7 @@ async function run(){
     if(org===A){
      await page.goto(base+"/connect?suiteTenant="+crm,{waitUntil:"domcontentloaded"});
      await page.locator(".suiteUnifiedHeader").waitFor({timeout:30000});
+     await page.getByRole("navigation",{name:"Switch application"}).waitFor({timeout:30000});
      assert(await page.getByRole("navigation",{name:"Switch application"}).isVisible(),
       "CRM exposes common Suite app navigation");
      assert(await page.locator('nav[aria-label="Connect navigation"]').isVisible(),
@@ -519,6 +521,7 @@ async function run(){
       "Suite-linked CRM hides duplicate organization selector");
      await page.goto(base+"/tasks/connected?view=teams&suiteWorkspace="+workspace,{waitUntil:"domcontentloaded"});
      await page.locator(".suiteUnifiedHeader").waitFor({timeout:30000});
+     await page.getByRole("navigation",{name:"Switch application"}).waitFor({timeout:30000});
      assert(await page.getByRole("navigation",{name:"Switch application"}).isVisible(),
       "Connected Tasks exposes common Suite app navigation");
      assert(await page.locator(".mt2-sidebar").isVisible(),
