@@ -125,6 +125,17 @@ async function run(){
  if(adopted.error||!adopted.data)throw new Error("Tenant-owned course adoption failed: "+(adopted.error?.message||"no course id"));
  adoptedCourseIds.push(adopted.data);
  await startServer();
+ // Use the actual authenticated PostgREST path, not only the protected server RPC.
+ // This synthetic record belongs to School B and is cleaned by the DEV fixture.
+ const earlyB=await request(b,"POST","/api/platform/academy/students",{organizationId:B,full_name:"SaaS E2E Student B"});
+ if(earlyB.status!==201||!earlyB.body?.data?.id)throw Error("DEV expiry probe fixture creation failed");
+ const earlyBStudentId=earlyB.body.data.id;
+ const directB=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},
+  global:{headers:{authorization:"Bearer "+b.token,"x-organization-id":B}}});
+ const directBStudent=async()=>directB.from("students").select("id").eq("id",earlyBStudentId);
+ const beforeExpiry=await directBStudent();
+ assert(!beforeExpiry.error&&beforeExpiry.data?.length===1,
+  "Active subscription permits owner's own organization record via direct Supabase REST");
  // Phase 4D: authenticated synthetic subscription expiry and restoration.
  // The DEV-only RPC is service-only, checks the synthetic org slug and qa_trial plan,
  // and restores the original interval even after an assertion error.
@@ -142,6 +153,9 @@ async function run(){
   assert(rpcError?.code==="42501","Expired subscription blocks direct privileged Academy CRUD RPC");
   const expiredApi=await request(b,"GET","/api/platform/academy/students?organizationId="+B);
   assert(expiredApi.status===403,"Expired subscription blocks authenticated Academy HTTP API");
+  const directExpired=await directBStudent();
+  assert(!directExpired.error&&directExpired.data?.length===0,
+   "Expired subscription denies own organization record via direct Supabase REST");
   const otherApi=await request(a,"GET","/api/platform/academy/students?organizationId="+A);
   assert(otherApi.status===200,"Expiry of School B does not disable active School A");
  }finally{
@@ -153,6 +167,9 @@ async function run(){
  }
  const restoredApi=await request(b,"GET","/api/platform/academy/students?organizationId="+B);
  assert(restoredApi.status===200,"Restored subscription re-enables authorized Academy access");
+ const afterRestore=await directBStudent();
+ assert(!afterRestore.error&&afterRestore.data?.length===1,
+  "Restored subscription permits legitimate direct Supabase REST Academy reads");
  // Phase 3E: three independent active CRM↔Academy installations concurrently.
  for(const [actor,tenant,label] of [[a,links.crmA,"A"],[b,links.crmB,"B"],[c,third.crmC,"C"]]){
   let response=await request(actor,"POST","/api/connect/workspaces/"+tenant+"/portal-integration",{action:"enable"});
@@ -459,7 +476,7 @@ async function run(){
  };
  const sa=await create(a,A,"students",{full_name:"SaaS E2E Student A"});
  const sc=await create(c,third.schoolC,"students",{full_name:"SaaS E2E Student C"});
- const sb=await create(b,B,"students",{full_name:"SaaS E2E Student B"});
+ const sb=earlyBStudentId;
  const directRead=async(actor,selectedOrg,studentId)=>{
   const client=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},
    global:{headers:{authorization:"Bearer "+actor.token,...(selectedOrg?{"x-organization-id":selectedOrg}:{})}}});
