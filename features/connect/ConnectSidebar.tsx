@@ -3,7 +3,7 @@ import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
 import {TenantIdentity} from "@/components/TenantIdentity";
 import {TenantVendorAttribution} from "@/components/TenantVendorAttribution";
 import {useTenantBranding} from "@/components/TenantBrandingProvider";
-import {ApplicationSwitcher} from "@/components/ApplicationSwitcher";
+
 import type {ConnectWorkspace} from "@/features/connect/api/client";
 import {initials,shortLabel,type Section} from "@/features/connect/model";
 
@@ -16,7 +16,6 @@ export function ConnectSidebar({showMobileNav,onToggleMobile,canOpenPortal,tenan
   <button className="cx-mobile-menu" onClick={onToggleMobile} aria-label="Toggle navigation">☰</button>
   <aside className={"cx-sidebar "+(showMobileNav?"cx-mobile-open":"")}>
    <div className="cx-sidebar-brand"><button type="button" className="sidebarBrand cx-brand-home" aria-label={branding?.name||"Connect CRM overview"} onClick={()=>onSectionChange("overview")}><TenantIdentity/></button><div className="portalName">Connect CRM <span>Workspace</span></div></div>
-   <ApplicationSwitcher current="connect"/>
    {workspaces.length>1&&<div className="cx-workspace-picker">
     <span>ORGANIZATION</span>
     <select aria-label="Choose organization" value={tenantId} onChange={e=>onWorkspaceChange(e.target.value)}>
