@@ -130,14 +130,37 @@ async function run(){
  const earlyB=await request(b,"POST","/api/platform/academy/students",{organizationId:B,full_name:"SaaS E2E Student B"});
  if(earlyB.status!==201||!earlyB.body?.data?.id)throw Error("DEV expiry probe fixture creation failed");
  const earlyBStudentId=earlyB.body.data.id;
+ const earlyBTrainer=await request(b,"POST","/api/platform/academy/trainers",{
+  organizationId:B,full_name:"SaaS E2E Trainer B Subscription"
+ });
+ if(earlyBTrainer.status!==201||!earlyBTrainer.body?.data?.id)
+  throw Error("DEV expiry trainer fixture creation failed");
+ const earlyBCourse=await request(b,"POST","/api/platform/academy/courses",{
+  organizationId:B,title:"SaaS E2E Course B Subscription",
+  slug:name+"-subscription-course-b",code:("SAAS-E2E-SUB-"+name.slice(-10)).toUpperCase(),
+  grade_from:5,grade_to:8,total_sessions:8,category:"Robotics"
+ });
+ if(earlyBCourse.status!==201||!earlyBCourse.body?.data?.id)
+  throw Error("DEV expiry course fixture creation failed: "+String(earlyBCourse.body?.error||earlyBCourse.status));
  const expiryProbeClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},
   global:{headers:{authorization:"Bearer "+b.token,"x-organization-id":B}}});
- const directBStudent=async()=>expiryProbeClient.from("students").select("id").eq("id",earlyBStudentId);
+ const expiryProbes=[
+  ["students",earlyBStudentId],
+  ["trainers",earlyBTrainer.body.data.id],
+  ["courses",earlyBCourse.body.data.id]
+ ];
+ const directResource=(kind,id)=>expiryProbeClient.from(kind).select("id").eq("id",id);
+ const directBStudent=async()=>directResource("students",earlyBStudentId);
  const beforeExpiry=await directBStudent();
  assert(!beforeExpiry.error&&beforeExpiry.data?.length===1,
   "Active subscription permits owner's own organization record via direct Supabase REST"+
   " (error="+String(beforeExpiry.error?.code||"none")+
   ", count="+String(beforeExpiry.data?.length??"null")+")");
+ for(const [kind,id] of expiryProbes.slice(1)){
+  const {data,error}=await directResource(kind,id);
+  assert(!error&&data?.length===1,
+   "Active subscription permits own "+kind+" through direct Supabase REST");
+ }
  // Phase 4D: authenticated synthetic subscription expiry and restoration.
  // The DEV-only RPC is service-only, checks the synthetic org slug and qa_trial plan,
  // and restores the original interval even after an assertion error.
@@ -158,6 +181,11 @@ async function run(){
   const directExpired=await directBStudent();
   assert(!directExpired.error&&directExpired.data?.length===0,
    "Expired subscription denies own organization record via direct Supabase REST");
+  for(const [kind,id] of expiryProbes.slice(1)){
+   const {data,error}=await directResource(kind,id);
+   assert(!error&&data?.length===0,
+    "Expired subscription denies direct Supabase REST read of "+kind);
+  }
   const expiredWrite=await expiryProbeClient.from("students")
    .update({grade:"8"}).eq("id",earlyBStudentId).select("id");
   assert(!expiredWrite.error&&expiredWrite.data?.length===0,
@@ -176,6 +204,11 @@ async function run(){
  const afterRestore=await directBStudent();
  assert(!afterRestore.error&&afterRestore.data?.length===1,
   "Restored subscription permits legitimate direct Supabase REST Academy reads");
+ for(const [kind,id] of expiryProbes.slice(1)){
+  const {data,error}=await directResource(kind,id);
+  assert(!error&&data?.length===1,
+   "Restored subscription permits authorized "+kind+" via Supabase REST");
+ }
  const restoredWrite=await expiryProbeClient.from("students")
   .update({grade:"5"}).eq("id",earlyBStudentId).select("id");
  assert(!restoredWrite.error&&restoredWrite.data?.length===1,
