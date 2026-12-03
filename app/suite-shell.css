@@ -38,3 +38,12 @@
 .suiteGroupedNav .suiteNavSection>summary:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .adminSidebarCollapsed .suiteGroupedNav .suiteNavSection>summary{font-size:0;justify-content:center;padding:.45rem 0}
 .adminSidebarCollapsed .suiteGroupedNav .suiteNavSection>summary span{font-size:.9rem}
+
+/* Shared workspace entry reuses Suite Home; settings stay visually subordinate. */
+.suiteWorkspaceSettings{margin-top:2rem;border:1px solid #94a3b87a;background:var(--surface,#fff);border-radius:16px;padding:1.35rem}
+.suiteWorkspaceSettings h2{font-size:1.05rem;margin:0 0 1rem}
+.suiteWorkspaceSettings nav{display:flex;gap:.75rem 1.15rem;flex-wrap:wrap;line-height:1.6}
+.suiteWorkspaceSettings nav a{font-size:.85rem;color:var(--brand-primary,#6636b2);font-weight:650}
+.suiteWorkspaceSettings nav a:focus-visible{outline:2px solid var(--brand-primary,#6636b2);outline-offset:3px}
+.suiteHomeGrid [aria-disabled="true"]{opacity:.67;cursor:not-allowed}
+.suiteHomeGrid [aria-disabled="true"]:hover{outline:0}
