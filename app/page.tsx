@@ -71,29 +71,29 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxHero .rxPrimary{padding:15px 27px;border-radius:13px}
  .rxWorkspacePreview{position:relative;width:min(100%,1090px);margin:38px auto 0;padding:0;filter:drop-shadow(0 14px 26px #28395b12)}
  .rxPreviewShell{overflow:hidden;border:1px solid #dfe5ee;background:#fff;border-radius:18px;box-shadow:0 16px 42px #25375212}
- .rxPreviewTop{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-bottom:1px solid #e6ebf2;padding:12px 18px}
+ .rxPreviewTop{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(100deg,#f7f4ff,#fff 57%,#f7f8ff);border-bottom:1px solid #e4dfef;padding:12px 18px}
  .rxPreviewProduct{display:flex;align-items:center;gap:10px;font-size:13px;color:#24334c;font-weight:800}
  .rxPreviewMark{height:27px;width:27px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(140deg,#6738c7,#b935a2);color:#fff;font-weight:900;font-size:13px}
  .rxPreviewLabel{font-size:10px;font-weight:800;color:#718098;border:1px solid #e4eaf2;background:#f8fafc;border-radius:30px;padding:6px 10px;white-space:nowrap;letter-spacing:.04em}
  .rxPreviewContent{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:300px}
- .rxPreviewSide{background:#f5f7fb;color:#32415b;border-right:1px solid #e5eaf2;padding:20px 13px;display:flex;flex-direction:column;gap:6px}
- .rxPreviewSideTitle{font-size:9px;letter-spacing:.16em;color:#8995a8;font-weight:850;margin:3px 9px 13px}
- .rxPreviewNav{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;font-size:12px;font-weight:650;color:#52617b}
- .rxPreviewNav.active{background:#ece8fa;color:#5735ab;box-shadow:inset 3px 0 0 #7549c9}
+ .rxPreviewSide{background:linear-gradient(180deg,#293451,#313e5b);color:#e9edfa;border-right:1px solid #28344e;padding:20px 13px;display:flex;flex-direction:column;gap:6px}
+ .rxPreviewSideTitle{font-size:9px;letter-spacing:.16em;color:#aebad3;font-weight:850;margin:3px 9px 13px}
+ .rxPreviewNav{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;font-size:12px;font-weight:650;color:#dce4f4}
+ .rxPreviewNav.active{background:#ffffff20;color:#fff;box-shadow:inset 3px 0 0 #c8a0ff}
  .rxPreviewNav svg{width:17px;height:17px;flex-shrink:0}
- .rxPreviewMain{padding:22px 24px 25px;min-width:0;background:#fbfcfe}
+ .rxPreviewMain{padding:22px 24px 25px;min-width:0;background:#f7f9fd}
  .rxPreviewHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
  .rxPreviewHeading h3{font-size:21px;letter-spacing:-.035em;color:#22314a;margin:0 0 4px}
  .rxPreviewHeading p{font-size:12px;color:#7b879d;margin:0}
  .rxPreviewDate{display:flex;align-items:center;gap:6px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;padding:8px 11px;color:#61718a;font-size:11px;font-weight:750;white-space:nowrap}
  .rxPreviewStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
- .rxStat{padding:13px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;min-width:0}
+ .rxStat{position:relative;overflow:hidden;padding:14px 14px;background:#fff;border:1px solid #dbe2ee;border-radius:12px;min-width:0;box-shadow:0 4px 12px #26395508}.rxStat:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:#7c50ca}.rxStat:nth-child(2):before{background:#248d9a}.rxStat:nth-child(3):before{background:#dd8c33}.rxStat:nth-child(4):before{background:#dc6595}
  .rxStatLabel{font-size:11px;font-weight:650;color:#727d93;display:block;margin-bottom:7px}
  .rxStatValue{font-size:25px;line-height:1.1;letter-spacing:-.04em;color:#213047;font-weight:820}
  .rxStatFoot{display:block;font-size:10px;margin-top:7px;color:#7f8a9c;white-space:normal}
  .rxStatFoot.positive{color:#128a72}
  .rxPreviewPanels{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);gap:12px}
- .rxPreviewPanel{background:#fff;border:1px solid #e2e8f0;border-radius:13px;padding:16px;min-width:0}
+ .rxPreviewPanel{background:#fff;border:1px solid #dfe5ef;border-radius:13px;padding:16px;min-width:0;box-shadow:0 4px 12px #25385608}
  .rxPanelHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
  .rxPanelHead h4{margin:0;color:#273650;font-size:13px;letter-spacing:-.01em}
  .rxPanelHead span{font-size:10px;color:#64748b;font-weight:750}
@@ -111,8 +111,25 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxAttentionBody{display:grid;gap:4px;min-width:0}
  .rxAttentionBody strong{font-size:11px;font-weight:800;color:#273650}
  .rxAttentionBody span{font-size:10px;line-height:1.5;color:#7a8399}
- .rxActivityBar{display:flex;justify-content:space-between;gap:10px;margin-top:13px;padding:11px 13px;border-radius:11px;background:#f0f5fb;border:1px solid #e3ebf4;color:#607189;font-size:11px}
- .rxActivityBar strong{color:#465c80}
+ .rxActivityBar{display:flex;justify-content:space-between;gap:10px;margin-top:13px;padding:11px 13px;border-radius:11px;background:linear-gradient(100deg,#f0edfb,#edf5fc);border:1px solid #e0e4f4;color:#5e6783;font-size:11px}
+ .rxActivityBar strong{color:#523c93}
+ .rxInsightsGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+ .rxInsightPanel{background:#fff;border:1px solid #dfe5ef;border-radius:13px;padding:15px 16px;min-width:0;box-shadow:0 4px 12px #25385608}
+ .rxInsightHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+ .rxInsightHead strong{font-size:13px;color:#283650}
+ .rxInsightHead span{font-size:10px;color:#73839a}
+ .rxFunnelRows{display:grid;gap:10px}
+ .rxFunnelRow{display:grid;grid-template-columns:70px minmax(0,1fr) 28px;align-items:center;gap:10px;color:#63718a;font-size:11px}
+ .rxFunnelRow strong{color:#283650;text-align:right;font-size:11px}
+ .rxFunnelTrack{height:9px;border-radius:6px;background:#edf0f7;overflow:hidden}
+ .rxFunnelFill{height:100%;border-radius:6px;background:linear-gradient(90deg,#7751d3,#b46bce)}
+ .rxFunnelRow:nth-child(2) .rxFunnelFill{background:linear-gradient(90deg,#317fba,#52b7c4)}
+ .rxFunnelRow:nth-child(3) .rxFunnelFill{background:linear-gradient(90deg,#15977f,#4fc0a7)}
+ .rxChart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:9px;height:112px;border-bottom:1px solid #e7eaf1;padding:5px 5px 0}
+ .rxChartDay{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%;font-size:9px;color:#7e8ba0}
+ .rxChartBar{width:min(100%,24px);min-height:5px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#8b68d6,#c1b0ed)}
+ .rxChartDay:nth-child(5) .rxChartBar{background:linear-gradient(180deg,#2d9d9b,#6accc2)}
+ .rxInsightNote{font-size:10px;color:#78869d;margin-top:11px;line-height:1.45}
  .rxPreviewFoot{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:11px;color:#8290a4;line-height:1.4;text-align:center}
  .rxSection{position:relative;padding-top:56px;padding-bottom:74px;border-top:0}.rxSection:before{content:"";position:absolute;pointer-events:none;z-index:0;left:-12%;top:0;width:38%;height:90%;background:radial-gradient(ellipse,#4cddd217,transparent 70%)}.rxSection>*{position:relative;z-index:1}
  .rxSectionHeading{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:800px;margin:0 auto 35px;text-align:center}
@@ -130,8 +147,8 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxCardBottom{margin-top:auto;border-top:1px solid #eef0f5;padding-top:17px;color:#4d5b78;font-size:12px;font-weight:750}
  .rxAfterProducts{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:20px;margin-top:28px}.rxCapabilities{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:11px 23px;color:#586681;font-size:13px;font-weight:650;text-align:center}.rxCapabilities span:before{content:"✓";color:#12a397;margin-right:8px;font-weight:900}.rxAfterProducts .rxPrimary{padding:14px 23px}.rxCardIcon svg{display:block}.rxFooter{padding:25px 0;border-top:1px solid #e6eaf3;display:flex;justify-content:space-between;gap:18px;color:#7b879b;font-size:13px}
  .rxFooter a{color:inherit;text-decoration:none}
- @media(max-width:980px){.rxCard:not(:last-child):after{display:none}.rxWrap{width:min(100% - 48px,800px)}.rxHero{padding-top:46px}.rxPreviewContent{grid-template-columns:126px minmax(0,1fr)}.rxPreviewSide{padding:16px 7px}.rxPreviewNav{padding:10px 7px;gap:6px;font-size:11px}.rxPreviewMain{padding:18px 14px}.rxPreviewStats{gap:7px}.rxStat{padding:11px 9px}.rxStatValue{font-size:22px}.rxPreviewPanels{gap:8px}.rxPreviewPanel{padding:12px}.rxCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
- @media(max-width:640px){.rxWrap{width:calc(100% - 32px)}.rxHead{height:auto;padding-top:18px;padding-bottom:18px;align-items:center;flex-direction:row;gap:12px}.rxBrand{gap:8px}.rxBrand img{width:170px}.rxBrand small{display:none}.rxNav{gap:10px}.rxNav a{font-size:13px}.rxNav a[href="#products"]{display:none}.rxNav .rxNavLogin{padding:10px 15px}.rxHero{padding-top:39px;padding-bottom:12px}.rxEyebrow{font-size:10px;letter-spacing:.08em;text-align:center;justify-content:center}.rxEyebrow:before{display:none}.rxHero h1{margin:17px 0 15px}.rxHero h1 .rxHeroLead{font-size:clamp(29px,8vw,38px)}.rxHero h1 em{font-size:clamp(32px,8.6vw,42px)}.rxHeroCopy p{font-size:14px;line-height:1.6;margin-bottom:20px}.rxHero .rxPrimary{padding:13px 22px}.rxWorkspacePreview{margin-top:29px}.rxPreviewTop{padding:11px 12px}.rxPreviewContent{grid-template-columns:1fr}.rxPreviewSide{display:none}.rxPreviewMain{padding:16px 12px}.rxPreviewHeading h3{font-size:18px}.rxPreviewDate{font-size:9px;padding:6px}.rxPreviewStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rxStat{padding:11px}.rxPreviewPanels{grid-template-columns:1fr;gap:10px}.rxActivityBar{flex-wrap:wrap;font-size:10px}.rxScheduleRow{grid-template-columns:46px minmax(0,1fr) auto;gap:6px}.rxPreviewFoot{font-size:10px}.rxSection{padding:35px 0 58px}.rxSectionHeading h2{font-size:30px}.rxSectionHeading p{font-size:14px}.rxCards{grid-template-columns:1fr}.rxCard{min-height:260px}.rxFooter{flex-wrap:wrap}}
+ @media(max-width:980px){.rxCard:not(:last-child):after{display:none}.rxWrap{width:min(100% - 48px,800px)}.rxHero{padding-top:46px}.rxPreviewContent{grid-template-columns:126px minmax(0,1fr)}.rxPreviewSide{padding:16px 7px}.rxPreviewNav{padding:10px 7px;gap:6px;font-size:11px}.rxPreviewMain{padding:18px 14px}.rxPreviewStats{gap:7px}.rxStat{padding:11px 9px}.rxStatValue{font-size:22px}.rxPreviewPanels{gap:8px}.rxPreviewPanel{padding:12px}.rxInsightsGrid{gap:8px}.rxInsightPanel{padding:12px}.rxCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:640px){.rxWrap{width:calc(100% - 32px)}.rxHead{height:auto;padding-top:18px;padding-bottom:18px;align-items:center;flex-direction:row;gap:12px}.rxBrand{gap:8px}.rxBrand img{width:170px}.rxBrand small{display:none}.rxNav{gap:10px}.rxNav a{font-size:13px}.rxNav a[href="#products"]{display:none}.rxNav .rxNavLogin{padding:10px 15px}.rxHero{padding-top:39px;padding-bottom:12px}.rxEyebrow{font-size:10px;letter-spacing:.08em;text-align:center;justify-content:center}.rxEyebrow:before{display:none}.rxHero h1{margin:17px 0 15px}.rxHero h1 .rxHeroLead{font-size:clamp(29px,8vw,38px)}.rxHero h1 em{font-size:clamp(32px,8.6vw,42px)}.rxHeroCopy p{font-size:14px;line-height:1.6;margin-bottom:20px}.rxHero .rxPrimary{padding:13px 22px}.rxWorkspacePreview{margin-top:29px}.rxPreviewTop{padding:11px 12px}.rxPreviewContent{grid-template-columns:1fr}.rxPreviewSide{display:none}.rxPreviewMain{padding:16px 12px}.rxPreviewHeading h3{font-size:18px}.rxPreviewDate{font-size:9px;padding:6px}.rxPreviewStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rxStat{padding:11px}.rxPreviewPanels{grid-template-columns:1fr;gap:10px}.rxInsightsGrid{grid-template-columns:1fr;gap:10px}.rxActivityBar{flex-wrap:wrap;font-size:10px}.rxScheduleRow{grid-template-columns:46px minmax(0,1fr) auto;gap:6px}.rxPreviewFoot{font-size:10px}.rxSection{padding:35px 0 58px}.rxSectionHeading h2{font-size:30px}.rxSectionHeading p{font-size:14px}.rxCards{grid-template-columns:1fr}.rxCard{min-height:260px}.rxFooter{flex-wrap:wrap}}
  @media(prefers-reduced-motion:reduce){.rxHeroIllustration,.rxHeroIllustration:hover{transform:none;transition:none}.rxCard,.rxPrimary{transition:none}.rxCard:hover,.rxPrimary:hover{transform:none}}
  `}</style>
  <header className="rxWrap rxHead"><Link href="/" className="rxBrand" aria-label="Robotronix Education Suite home"><img src="/brand/robotronix-horizontal.png" alt="Robotronix"/><small>EDUCATION SUITE</small></Link><nav className="rxNav" aria-label="Main navigation"><a href="#products">Explore the platform</a><Link href="/login" className="rxNavLogin">Sign in</Link></nav></header>
@@ -174,6 +191,24 @@ function SuiteHomePage({products}:{products:readonly string[]}){
           <div className="rxAttentionRow"><span className="rxAttentionIcon">3</span><div className="rxAttentionBody"><strong>Tasks due today</strong><span>Review priorities and assigned work · My Tasks</span></div></div>
           <div className="rxAttentionRow"><span className="rxAttentionIcon">2</span><div className="rxAttentionBody"><strong>Class updates to review</strong><span>Check sessions and learner progress · Academy</span></div></div>
          </div>
+        </div>
+       </div>
+       <div className="rxInsightsGrid">
+        <div className="rxInsightPanel">
+         <div className="rxInsightHead"><strong>Enrollment pipeline</strong><span>Connect CRM · This month</span></div>
+         <div className="rxFunnelRows">
+          <div className="rxFunnelRow"><span>Enquiries</span><div className="rxFunnelTrack"><div className="rxFunnelFill" style={{width:"100%"}}/></div><strong>24</strong></div>
+          <div className="rxFunnelRow"><span>Demos</span><div className="rxFunnelTrack"><div className="rxFunnelFill" style={{width:"50%"}}/></div><strong>12</strong></div>
+          <div className="rxFunnelRow"><span>Enrolled</span><div className="rxFunnelTrack"><div className="rxFunnelFill" style={{width:"33.33%"}}/></div><strong>8</strong></div>
+         </div>
+         <div className="rxInsightNote">See where interested learners progress or need attention.</div>
+        </div>
+        <div className="rxInsightPanel">
+         <div className="rxInsightHead"><strong>Weekly class activity</strong><span>Academy · Example week</span></div>
+         <div className="rxChart" role="img" aria-label="Example classes delivered: Monday 4, Tuesday 6, Wednesday 5, Thursday 7, Friday 6, Saturday 3, Sunday 2">
+          {([{day:"Mon",count:4},{day:"Tue",count:6},{day:"Wed",count:5},{day:"Thu",count:7},{day:"Fri",count:6},{day:"Sat",count:3},{day:"Sun",count:2}]).map(x=><div className="rxChartDay" key={x.day}><div className="rxChartBar" style={{height:(x.count/7*83)+"px"}}/><span>{x.day}</span></div>)}
+         </div>
+         <div className="rxInsightNote">Spot busy teaching days and plan schedules effectively.</div>
         </div>
        </div>
        <div className="rxActivityBar"><span>Connected workflow: <strong>Enquiry → Enrollment → Classes → Follow-ups</strong></span><span>Illustrative data</span></div>
