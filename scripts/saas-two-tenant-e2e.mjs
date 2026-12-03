@@ -496,12 +496,34 @@ async function run(){
     await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor({timeout:30000});
     assert(await page.locator(".workspaceSidebar").isVisible(),
      label+" SaaS Academy displays the original shared Admin sidebar");
+    const suiteHeader=page.locator(".suiteUnifiedHeader");
+    await suiteHeader.waitFor({timeout:30000});
+    assert(await suiteHeader.getByRole("navigation",{name:"Switch application"}).isVisible(),
+     label+" shared Suite application navigation above original Academy sidebar");
+    assert(await suiteHeader.getByRole("combobox",{name:"Active organization"}).isVisible(),
+     label+" Academy displays verified organization selector in common Suite header");
     assert(await page.locator('a[href^="/admin"]').count()===0,
      label+" SaaS Academy does not expose global legacy Admin routes");
     await page.goto(base+"/"+selectedOrg.slug+"/manage/records?kind=students",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Academy records"}).waitFor({timeout:30000});
     assert(await page.locator('a[href^="/admin"]').count()===0,
      label+" SaaS Academy record management remains scoped");
+    if(org===A){
+     await page.goto(base+"/connect?suiteTenant="+crm,{waitUntil:"domcontentloaded"});
+     await page.locator(".suiteUnifiedHeader").waitFor({timeout:30000});
+     assert(await page.getByRole("navigation",{name:"Switch application"}).isVisible(),
+      "CRM exposes common Suite app navigation");
+     assert(await page.locator('nav[aria-label="Connect navigation"]').isVisible(),
+      "Original CRM feature sidebar remains present");
+     assert(await page.locator(".cx-workspace-picker").count()===0,
+      "Suite-linked CRM hides duplicate organization selector");
+     await page.goto(base+"/tasks/connected?view=teams&suiteWorkspace="+workspace,{waitUntil:"domcontentloaded"});
+     await page.locator(".suiteUnifiedHeader").waitFor({timeout:30000});
+     assert(await page.getByRole("navigation",{name:"Switch application"}).isVisible(),
+      "Connected Tasks exposes common Suite app navigation");
+     assert(await page.locator(".mt2-sidebar").isVisible(),
+      "Original My Tasks feature sidebar remains present");
+    }
     await page.goto(base+"/workspace",{waitUntil:"domcontentloaded"});
     await page.getByRole("combobox",{name:"Active organization"}).waitFor({timeout:30000});
    }
