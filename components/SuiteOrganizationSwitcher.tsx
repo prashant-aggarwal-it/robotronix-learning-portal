@@ -1,6 +1,5 @@
 "use client";
 import {useEffect,useState} from "react";
-import {usePathname,useRouter} from "next/navigation";
 import {getSupabaseBrowserClient,setAcademyBrowserOrganizationContext} from "@/lib/supabase/browser";
 
 type Organization={id:string;displayName:string;role:string;slug:string};
@@ -17,8 +16,6 @@ async function authorizedRequest(path:string,init:RequestInit={}){
 }
 /** Shared org picker; org selection is never authorization. Server rechecks every action. */
 export function SuiteOrganizationSwitcher(){
- const router=useRouter();
- const pathname=usePathname();
  const [organizations,setOrganizations]=useState<Organization[]>([]);
  const [selected,setSelected]=useState("");
  const [loading,setLoading]=useState(true);
@@ -42,14 +39,10 @@ export function SuiteOrganizationSwitcher(){
    setAcademyBrowserOrganizationContext(next||null);
    // Clear previously rendered tenant identity before the new organization is resolved.
    window.dispatchEvent(new Event("robotronix:organization-changed"));
-   if(pathname==="/suite"){
-    // Suite Home owns no module record caches: refresh only its authorization-derived state.
-    setSelected(next);setBusy(false);
-    router.refresh();
-   }else{
-    // Module-owned state and subscriptions must be discarded until cache isolation is certified.
-    window.location.reload();
-   }
+   // Never reload an old CRM tenant URL or Tasks workspace URL after changing
+   // organization: that URL may point into the previously selected organization.
+   // Re-enter canonical Suite discovery and resolve fresh authorized module links.
+   window.location.assign("/workspace");
   }catch(e){
    setError(e instanceof Error?e.message:"Organization switch failed");setBusy(false);
   }
