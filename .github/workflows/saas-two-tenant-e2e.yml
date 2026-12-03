@@ -42,6 +42,7 @@ on:
       - app/admin/students/**
       - database/saas/103_option1_shared_student_profile.sql
       - database/saas/104_option1_student_delete_dependency_guard.sql
+      - database/saas/105_option1_profile_preserve_immutable_org.sql
       - components/SuiteHeader.tsx
       - components/ApplicationSwitcher.tsx
       - components/SuiteOrganizationSwitcher.tsx
