@@ -2,6 +2,8 @@
 import Link from "next/link";
 import {FormEvent,useEffect,useState} from "react";
 import {useParams} from "next/navigation";
+import {AppShell} from "@/components/AppShell";
+import {AdminPageHeader} from "@/components/admin/AdminPageHeader";
 import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
 type Kind="students"|"trainers"|"courses"|"enrollments";
 type Row={id:string;full_name?:string;grade?:string;school?:string;title?:string;slug?:string;code?:string;status?:string;student_id?:string;course_id?:string;trainer_id?:string};
@@ -16,6 +18,7 @@ const label=(name:string)=>name.replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpper
 export default function AcademyRecords(){
  const {academySlug}=useParams<{academySlug:string}>();
  const [orgId,setOrgId]=useState(""),[kind,setKind]=useState<Kind>("students");
+ const [accessLoading,setAccessLoading]=useState(true);
  const [rows,setRows]=useState<Row[]>([]),[lookups,setLookups]=useState<Record<string,Row[]>>({});
  const [form,setForm]=useState<Record<string,string>>({}),[editing,setEditing]=useState("");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
@@ -29,11 +32,29 @@ export default function AcademyRecords(){
  }
  useEffect(()=>{let live=true;(async()=>{try{
   const client=getSupabaseBrowserClient();if(!client)throw Error("Authentication unavailable");
-  const {data:orgs,error}=await client.rpc("saas_my_workspaces");if(error)throw error;
-  const org=(Array.isArray(orgs)?orgs:[]).find((x:Org)=>x.slug===academySlug&&["owner","admin"].includes(x.role)&&x.modules.includes("academy")) as Org|undefined;
-  if(!org)throw Error("Academy admin access required");
+  const session=(await client.auth.getSession()).data.session;
+  if(!session)throw Error("Sign in first");
+  const headers={Authorization:"Bearer "+session.access_token};
+  const orgResponse=await fetch("/api/platform/organizations",{headers,cache:"no-store"});
+  const memberships=await orgResponse.json().catch(()=>null);
+  if(!orgResponse.ok||!memberships?.ok)throw Error("Unable to verify organization membership");
+  const org=(memberships.organizations as Org[]).find(x=>x.slug===academySlug&&["owner","admin"].includes(x.role));
+  if(!org)throw Error("Academy administrator access required");
+  const moduleResponse=await fetch("/api/platform/organization-modules?organizationId="+encodeURIComponent(org.id),{headers,cache:"no-store"});
+  const enabled=await moduleResponse.json().catch(()=>null);
+  if(!moduleResponse.ok||!enabled?.ok||enabled.modules?.academy!==true)throw Error("Academy subscription unavailable");
   if(live)setOrgId(org.id);
- }catch(e){if(live)setError(e instanceof Error?e.message:"Academy unavailable");}})();return()=>{live=false};},[academySlug]);
+ }catch(e){if(live)setError(e instanceof Error?e.message:"Academy unavailable");}
+ finally{if(live)setAccessLoading(false)}})();return()=>{live=false};},[academySlug]);
+ useEffect(()=>{
+  const update=()=>{
+   const requested=new URLSearchParams(window.location.search).get("kind");
+   if(requested&&kinds.includes(requested as Kind))setKind(requested as Kind);
+  };
+  update();
+  window.addEventListener("popstate",update);
+  return()=>window.removeEventListener("popstate",update);
+ },[]);
  async function refresh(which:Kind=kind,id:string=orgId){
   if(!id)return;
   try{const data=await authorizedFetch("/api/platform/academy-records?organizationId="+encodeURIComponent(id)+"&kind="+which);
@@ -72,10 +93,12 @@ export default function AcademyRecords(){
   finally{setBusy(false);}
  }
  const activeFields=editing?(kind==="students"?fields.students:kind==="trainers"?fields.trainers:kind==="courses"?["title"]:["status"]):fields[kind];
- return <main style={{minHeight:"100vh",padding:"40px 22px",background:"#f5f7fd",color:"#17243f"}}><div style={{maxWidth:1080,margin:"auto"}}>
-  <Link href={"/"+academySlug+"/manage"}>← Academy management</Link>
-  <h1 style={{fontSize:"clamp(30px,4vw,44px)",marginTop:22}}>Academy records</h1>
-  <p>These records are retrieved and modified only after server-side organization and role checks.</p>
+ if(accessLoading)return <main className="authPage"><div role="status" className="authCard">Verifying Academy permissions…</div></main>;
+ if(!orgId)return <main className="authPage"><div className="authCard" role="alert">{error||"Academy unavailable"} <Link href="/workspace">Return to Suite</Link></div></main>;
+ return <AppShell role="admin" tenantAcademy={{slug:academySlug}}>
+  <AdminPageHeader title="Academy records" description="Manage students, trainers, courses and enrollments with organization-specific permissions."/>
+  <div style={{maxWidth:1180,margin:"auto"}}>
+
   <nav aria-label="Record types" style={{display:"flex",gap:10,margin:"24px 0",flexWrap:"wrap"}}>{kinds.map(k=><button key={k} type="button" className={"button "+(k===kind?"":"secondary")} onClick={()=>setKind(k)}>{label(k)}</button>)}</nav>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:24}}>
    <section style={{background:"white",borderRadius:16,padding:24,border:"1px solid #dce4f0"}}>
@@ -109,5 +132,5 @@ export default function AcademyRecords(){
   </div>
   {error&&<p role="alert" style={{marginTop:20,color:"#a11c35"}}>{error}</p>}
   {message&&<p role="status" style={{marginTop:20}}>{message}</p>}
- </div></main>;
+ </div></AppShell>;
 }
