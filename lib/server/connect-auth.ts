@@ -24,13 +24,14 @@ export async function connectSession(request:NextRequest):Promise<ConnectSession
  const actorEmailVerified=Boolean(user.email&&user.email_confirmed_at);
  // New standalone/composable product accounts must verify their email first.
  // Keep original behavior for existing legacy Portal deployments.
- if(!resolveDeploymentConfig(process.env).legacyDefault&&!actorEmailVerified)
+ const deployment=resolveDeploymentConfig(process.env);
+ if(!deployment.legacyDefault&&!actorEmailVerified)
   return connectFailure("Verify your account email before using Connect.",403);
  // For SaaS-linked CRM tenants, membership alone does not bypass a disabled
  // Suite subscription. Standalone CRM tenants remain unaffected.
  const segments=request.nextUrl.pathname.split("/");
  const tenantId=segments[1]==="api"&&segments[2]==="connect"&&segments[3]==="workspaces"&&uuid(segments[4])?segments[4]:null;
- if(tenantId){
+ if(tenantId&&!deployment.legacyDefault&&deployment.mode==="combined"&&deployment.products.includes("portal")){
   const {data:allowed,error:gateError}=await admin.rpc("saas_connect_tenant_allowed_v1",{
    p_actor_id:user.id,p_tenant_id:tenantId
   });
