@@ -16,7 +16,7 @@ const recordKinds=["students","trainers","courses","enrollments"] as const;
 export default function AcademyManagement(){
  const {academySlug}=useParams<{academySlug:string}>();
  const [info,setInfo]=useState<Overview|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(true);
- useEffect(()=>{let live=true;(async()=>{try{
+ useEffect(()=>{let live=true;setBusy(true);setInfo(null);setError("");(async()=>{try{
   const client=getSupabaseBrowserClient();if(!client)throw Error("Authentication unavailable");
   const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Sign in first");
   const response=await fetch("/api/platform/organizations",{
@@ -42,7 +42,7 @@ export default function AcademyManagement(){
   if(live)setInfo(data as Overview);
  }catch(e){if(live)setError(e instanceof Error?e.message:"Unable to open Academy");}
  finally{if(live)setBusy(false);}})();return()=>{live=false};},[academySlug]);
- if(busy)return <main className="authPage"><div className="authCard" role="status">Verifying Academy access…</div></main>;
+ if(busy||(info&&info.slug!==academySlug))return <main className="authPage"><div className="authCard" role="status">Verifying Academy access…</div></main>;
  if(error||!info)return <main className="authPage"><section className="authCard" role="alert"><h1>Academy access unavailable</h1><p>{error||"Organization access is not enabled."}</p><Link href="/workspace">Return to Education Suite</Link></section></main>;
  const base="/"+academySlug+"/manage";
  return <AppShell role="admin" tenantAcademy={{slug:academySlug}}>
