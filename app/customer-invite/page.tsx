@@ -34,7 +34,7 @@ function InvitationContent(){
    const result=await response.json();
    if(!response.ok||!result.ok)throw Error(result.error||"Invitation cannot be accepted");
    clearInvitation();
-   setMessage("Invitation accepted. Opening your academy workspace.");
+   setMessage("Invitation accepted. Opening your workspace.");
    router.replace("/workspace");
   }catch(e){setMessage(e instanceof Error?e.message:"Unable to accept invitation");}
   finally{setBusy(false);}
@@ -42,22 +42,22 @@ function InvitationContent(){
  return <main className="customerInvite">
   <div className="customerInviteShell">
    <aside className="customerInviteAside">
-    <div className="customerInviteAsideTop"><span className="customerInviteEyebrow">ROBOTRONIX EDUCATION SUITE</span><h2>Your academy.<br/>One connected workspace.</h2><p>Bring students, classes and day-to-day operations together in one place.</p></div>
+    <div className="customerInviteAsideTop"><span className="customerInviteEyebrow">ROBOTRONIX EDUCATION SUITE</span><h2>Your organization.<br/>One connected workspace.</h2><p>Bring learners, classes, enquiries and everyday operations together in one place.</p></div>
     <div className="customerInviteFeatures">
-     <span><i aria-hidden="true">✓</i> Manage courses and classes</span>
-     <span><i aria-hidden="true">✓</i> Keep track of admissions</span>
-     <span><i aria-hidden="true">✓</i> Stay organized as you grow</span>
+     <span><i aria-hidden="true">✓</i> Manage learning programs and classes</span>
+     <span><i aria-hidden="true">✓</i> Stay on top of enquiries and enrollments</span>
+     <span><i aria-hidden="true">✓</i> Keep your team and tasks organized</span>
     </div>
-    <div className="customerInviteAsideBottom">A workspace designed for education founders.</div>
+    <div className="customerInviteAsideBottom">Built for educators and learning organizations of every size.</div>
    </aside>
    <section className="customerInvitePanel" aria-labelledby="customer-invite-title">
     <Link href="/" className="customerInviteLogo" aria-label="Robotronix home"><img src="/brand/robotronix-horizontal.png" alt="Robotronix" /></Link>
     <div className="customerInviteStep"><span aria-hidden="true">✉</span> OWNER INVITATION</div>
-    <h1 id="customer-invite-title">Welcome to your academy</h1>
-    <p className="customerInviteIntro">You've been invited to set up an academy workspace. Continue using the <strong>email address the invitation was created for</strong>.</p>
+    <h1 id="customer-invite-title">Welcome to your workspace</h1>
+    <p className="customerInviteIntro">You've been invited to access your organization's workspace. Continue with the <strong>email address that received this invitation</strong>.</p>
     <div className="customerInviteGuide">
      <div><span className="customerInviteNumber">1</span><span><strong>Sign in or create an account</strong><small>Use your invited email address</small></span></div>
-     <div><span className="customerInviteNumber">2</span><span><strong>Accept your invitation</strong><small>Your academy trial will then be activated</small></span></div>
+     <div><span className="customerInviteNumber">2</span><span><strong>Accept your invitation</strong><small>Your organization's trial access will be activated</small></span></div>
     </div>
     {!validToken&&<div className="customerInviteNotice customerInviteError" role="alert">This invitation link is invalid. Please ask the platform administrator for a new link.</div>}
     {message&&<div className="customerInviteNotice" role="status">{message}</div>}
@@ -68,9 +68,9 @@ function InvitationContent(){
       </div>:
       <div className="customerInviteActions">
        <div className="customerInviteSignedIn"><span aria-hidden="true">✓</span> You're signed in. Confirm to activate your workspace.</div>
-       <button className="customerInvitePrimary" disabled={busy||!validToken} onClick={()=>void accept()}>{busy?"Activating your academy…":"Accept invitation & start trial"} <span aria-hidden="true">→</span></button>
+       <button className="customerInvitePrimary" disabled={busy||!validToken} onClick={()=>void accept()}>{busy?"Activating your workspace…":"Accept invitation & start trial"} <span aria-hidden="true">→</span></button>
       </div>}
-    <p className="customerInviteFoot">This invitation is intended only for the verified email address of the invited academy Owner.</p>
+    <p className="customerInviteFoot">This invitation is intended only for the invited organization owner. Please use the verified email address that received it.</p>
    </section>
   </div>
  </main>;
