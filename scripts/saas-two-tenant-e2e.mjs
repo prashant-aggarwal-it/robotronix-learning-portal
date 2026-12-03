@@ -840,7 +840,7 @@ async function run(){
  r=await request(a,"GET","/api/platform/academy/students?organizationId="+A);
  assert(r.status===200&&r.body?.data?.length===2&&r.body.data.some(x=>x.id===sa)&&r.body.data.some(x=>x.id===directCreated.id)&&!r.body.data.some(x=>x.id===sb),"School A lists both authorized students and excludes School B");
  r=await request(b,"GET","/api/platform/academy/students?organizationId="+B);
- assert(r.status===200&&r.body?.data?.length===1&&r.body.data[0].id===sb,"School B lists only its students");
+ assert(r.status===200&&r.body?.data?.length===2&&r.body.data.some(x=>x.id===sb)&&r.body.data.some(x=>x.id===richId)&&!r.body.data.some(x=>x.id===sa),"School B lists only its two authorized student fixtures");
  r=await request(a,"GET","/api/platform/academy/students/"+sb+"?organizationId="+A);
  assert(r.status===403,"Cross-tenant student GET denied");
  r=await request(a,"PATCH","/api/platform/academy/courses/"+cb,{organizationId:A,title:"Unsafe"});
