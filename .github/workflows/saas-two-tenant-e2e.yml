@@ -37,6 +37,15 @@ on:
       - lib/server/connect-auth.ts
       - components/RoleGuard.tsx
       - components/AppShell.tsx
+      - components/SuiteHeader.tsx
+      - components/ApplicationSwitcher.tsx
+      - components/SuiteOrganizationSwitcher.tsx
+      - features/connect/ConnectTopbar.tsx
+      - features/connect/ConnectSidebar.tsx
+      - features/tasks/v2/TasksV2Dashboard.tsx
+      - features/tasks/v2/TasksV2Connected.tsx
+      - app/suite-shell.css
+      - lib/platform/suite-shell.test.mjs
       - 'app/**/manage/**'
       - database/saas/102_option1_verified_academy_subscription_boundary.sql
       - .github/workflows/saas-two-tenant-e2e.yml
