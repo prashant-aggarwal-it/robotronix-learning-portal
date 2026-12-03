@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import {FormEvent,useEffect,useState} from "react";
-import {useParams} from "next/navigation";
+import {FormEvent,Suspense,useEffect,useState} from "react";
+import {useParams,useSearchParams} from "next/navigation";
 import {AppShell} from "@/components/AppShell";
 import {AdminPageHeader} from "@/components/admin/AdminPageHeader";
 import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
@@ -15,7 +15,8 @@ const fields:Record<Kind,string[]>={
  enrollments:["student_id","course_id","trainer_id"]
 };
 const label=(name:string)=>name.replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase());
-export default function AcademyRecords(){
+function AcademyRecords(){
+ const searchParams=useSearchParams();
  const {academySlug}=useParams<{academySlug:string}>();
  const [orgId,setOrgId]=useState(""),[kind,setKind]=useState<Kind>("students");
  const [accessLoading,setAccessLoading]=useState(true);
@@ -47,14 +48,9 @@ export default function AcademyRecords(){
  }catch(e){if(live)setError(e instanceof Error?e.message:"Academy unavailable");}
  finally{if(live)setAccessLoading(false)}})();return()=>{live=false};},[academySlug]);
  useEffect(()=>{
-  const update=()=>{
-   const requested=new URLSearchParams(window.location.search).get("kind");
-   if(requested&&kinds.includes(requested as Kind))setKind(requested as Kind);
-  };
-  update();
-  window.addEventListener("popstate",update);
-  return()=>window.removeEventListener("popstate",update);
- },[]);
+  const requested=searchParams.get("kind");
+  if(requested&&kinds.includes(requested as Kind))setKind(requested as Kind);
+ },[searchParams]);
  async function refresh(which:Kind=kind,id:string=orgId){
   if(!id)return;
   try{const data=await authorizedFetch("/api/platform/academy-records?organizationId="+encodeURIComponent(id)+"&kind="+which);
@@ -99,7 +95,7 @@ export default function AcademyRecords(){
   <AdminPageHeader title="Academy records" description="Manage students, trainers, courses and enrollments with organization-specific permissions."/>
   <div style={{maxWidth:1180,margin:"auto"}}>
 
-  <nav aria-label="Record types" style={{display:"flex",gap:10,margin:"24px 0",flexWrap:"wrap"}}>{kinds.map(k=><button key={k} type="button" className={"button "+(k===kind?"":"secondary")} onClick={()=>setKind(k)}>{label(k)}</button>)}</nav>
+  <nav aria-label="Record types" style={{display:"flex",gap:10,margin:"24px 0",flexWrap:"wrap"}}>{kinds.map(k=><Link key={k} href={"/"+academySlug+"/manage/records?kind="+k} className={"button "+(k===kind?"":"secondary")} aria-current={k===kind?"page":undefined}>{label(k)}</Link>)}</nav>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:24}}>
    <section style={{background:"white",borderRadius:16,padding:24,border:"1px solid #dce4f0"}}>
     <h2>{editing?"Edit record":"Create "+label(kind).slice(0,-1)}</h2>
@@ -133,4 +129,9 @@ export default function AcademyRecords(){
   {error&&<p role="alert" style={{marginTop:20,color:"#a11c35"}}>{error}</p>}
   {message&&<p role="status" style={{marginTop:20}}>{message}</p>}
  </div></AppShell>;
+}
+export default function AcademyRecordsPage(){
+ return <Suspense fallback={<main className="authPage"><div role="status" className="authCard">Loading Academy records…</div></main>}>
+  <AcademyRecords/>
+ </Suspense>;
 }
