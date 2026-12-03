@@ -156,6 +156,10 @@ async function run(){
   const directExpired=await directBStudent();
   assert(!directExpired.error&&directExpired.data?.length===0,
    "Expired subscription denies own organization record via direct Supabase REST");
+  const expiredWrite=await expiryProbeClient.from("students")
+   .update({grade:"8"}).eq("id",earlyBStudentId).select("id");
+  assert(!expiredWrite.error&&expiredWrite.data?.length===0,
+   "Expired subscription denies direct Supabase REST update of own Academy student");
   const otherApi=await request(a,"GET","/api/platform/academy/students?organizationId="+A);
   assert(otherApi.status===200,"Expiry of School B does not disable active School A");
  }finally{
@@ -170,6 +174,10 @@ async function run(){
  const afterRestore=await directBStudent();
  assert(!afterRestore.error&&afterRestore.data?.length===1,
   "Restored subscription permits legitimate direct Supabase REST Academy reads");
+ const restoredWrite=await expiryProbeClient.from("students")
+  .update({grade:"5"}).eq("id",earlyBStudentId).select("id");
+ assert(!restoredWrite.error&&restoredWrite.data?.length===1,
+  "Restored subscription permits legitimate direct Supabase REST Academy update");
  // Phase 3E: three independent active CRM↔Academy installations concurrently.
  for(const [actor,tenant,label] of [[a,links.crmA,"A"],[b,links.crmB,"B"],[c,third.crmC,"C"]]){
   let response=await request(actor,"POST","/api/connect/workspaces/"+tenant+"/portal-integration",{action:"enable"});
