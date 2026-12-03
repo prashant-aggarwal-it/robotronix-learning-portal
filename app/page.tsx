@@ -82,22 +82,37 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxPreviewNav.active{background:#ffffff23;color:#fff}
  .rxPreviewNav svg{width:17px;height:17px;flex-shrink:0}
  .rxPreviewMain{padding:22px 24px 25px;min-width:0;background:linear-gradient(155deg,#fff 50%,#fcfaff)}
- .rxPreviewHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
- .rxPreviewHeading h3{font-size:20px;letter-spacing:-.035em;color:#242342;margin:0 0 3px}
- .rxPreviewHeading p{font-size:12px;color:#8490a2;margin:0}
- .rxPreviewAccent{font-size:11px;color:#663cbb;background:#f3edff;padding:7px 11px;border-radius:9px;font-weight:750}
- .rxPreviewModules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
- .rxPreviewModule{min-width:0;border:1px solid #e9e5f2;background:white;border-radius:15px;padding:16px 15px;display:flex;flex-direction:column;gap:11px;box-shadow:0 6px 16px #28204606}
- .rxModuleHead{display:flex;align-items:center;gap:9px}
- .rxModuleIcon{height:32px;width:32px;flex-shrink:0;display:grid;place-items:center;border-radius:10px;background:#f0ebfb;color:#663cc0}
- .rxModuleIcon svg{height:22px;width:22px}
- .rxModuleName{font-size:13px;font-weight:800;color:#292541}
- .rxModuleSubtitle{font-size:11px;color:#7e88a0;line-height:1.4;margin:0}
- .rxModuleSample{border-top:1px solid #f0edf6;padding-top:10px;display:grid;gap:8px;min-height:77px}
- .rxSampleRow{display:flex;gap:7px;align-items:center;justify-content:space-between;font-size:11px;color:#606b84}
- .rxSampleRow strong{font-size:11px;font-weight:800;color:#393052}
- .rxSampleDot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#31b69d;margin-right:5px}
- .rxModuleFooter{margin-top:auto;color:#6b40c4;font-size:10px;font-weight:800}
+ .rxPreviewHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+ .rxPreviewHeading h3{font-size:21px;letter-spacing:-.035em;color:#242342;margin:0 0 4px}
+ .rxPreviewHeading p{font-size:12px;color:#7b879d;margin:0}
+ .rxPreviewDate{display:flex;align-items:center;gap:6px;border:1px solid #e8e4f0;border-radius:9px;background:#fff;padding:8px 11px;color:#5a5674;font-size:11px;font-weight:750;white-space:nowrap}
+ .rxPreviewStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+ .rxStat{padding:13px 14px;background:#fff;border:1px solid #e9e5f0;border-radius:12px;min-width:0}
+ .rxStatLabel{font-size:11px;font-weight:650;color:#727d93;display:block;margin-bottom:7px}
+ .rxStatValue{font-size:25px;line-height:1.1;letter-spacing:-.04em;color:#282342;font-weight:820}
+ .rxStatFoot{display:block;font-size:10px;margin-top:7px;color:#7f8a9c;white-space:normal}
+ .rxStatFoot.positive{color:#128a72}
+ .rxPreviewPanels{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);gap:12px}
+ .rxPreviewPanel{background:#fff;border:1px solid #e8e5ef;border-radius:13px;padding:16px;min-width:0}
+ .rxPanelHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+ .rxPanelHead h4{margin:0;color:#302944;font-size:13px;letter-spacing:-.01em}
+ .rxPanelHead span{font-size:10px;color:#7753b9;font-weight:750}
+ .rxScheduleRow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f0eef5}
+ .rxScheduleTime{font-size:11px;font-weight:800;color:#574f75}
+ .rxScheduleDetail{display:grid;gap:4px;min-width:0}
+ .rxScheduleDetail strong{font-size:11px;color:#2e2b47;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .rxScheduleDetail small{font-size:10px;color:#858ca1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .rxStatus{font-size:10px;font-weight:750;white-space:nowrap;padding:5px 8px;border-radius:20px;background:#eaf8f4;color:#168672}
+ .rxStatus.upcoming{background:#f0ebff;color:#6c42bd}
+ .rxActionPanel{display:grid;gap:11px}
+ .rxAttentionRow{display:flex;align-items:flex-start;gap:9px;padding:0 0 11px;border-bottom:1px solid #f0eef5}
+ .rxAttentionRow:last-child{padding-bottom:0;border-bottom:0}
+ .rxAttentionIcon{display:grid;place-items:center;flex-shrink:0;width:26px;height:26px;border-radius:8px;background:#f3ecff;color:#7541c3;font-size:13px;font-weight:800}
+ .rxAttentionBody{display:grid;gap:4px;min-width:0}
+ .rxAttentionBody strong{font-size:11px;font-weight:800;color:#302a48}
+ .rxAttentionBody span{font-size:10px;line-height:1.5;color:#7a8399}
+ .rxActivityBar{display:flex;justify-content:space-between;gap:10px;margin-top:13px;padding:11px 13px;border-radius:11px;background:#f5f1fe;color:#655388;font-size:11px}
+ .rxActivityBar strong{color:#5735a0}
  .rxPreviewFoot{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:11px;color:#7f7696;line-height:1.4;text-align:center}
  .rxSection{position:relative;padding-top:56px;padding-bottom:74px;border-top:0}.rxSection:before{content:"";position:absolute;pointer-events:none;z-index:0;left:-12%;top:0;width:38%;height:90%;background:radial-gradient(ellipse,#4cddd217,transparent 70%)}.rxSection>*{position:relative;z-index:1}
  .rxSectionHeading{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:800px;margin:0 auto 35px;text-align:center}
@@ -115,8 +130,8 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxCardBottom{margin-top:auto;border-top:1px solid #eef0f5;padding-top:17px;color:#4d5b78;font-size:12px;font-weight:750}
  .rxAfterProducts{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:20px;margin-top:28px}.rxCapabilities{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:11px 23px;color:#586681;font-size:13px;font-weight:650;text-align:center}.rxCapabilities span:before{content:"✓";color:#12a397;margin-right:8px;font-weight:900}.rxAfterProducts .rxPrimary{padding:14px 23px}.rxCardIcon svg{display:block}.rxFooter{padding:25px 0;border-top:1px solid #e6eaf3;display:flex;justify-content:space-between;gap:18px;color:#7b879b;font-size:13px}
  .rxFooter a{color:inherit;text-decoration:none}
- @media(max-width:980px){.rxCard:not(:last-child):after{display:none}.rxWrap{width:min(100% - 48px,800px)}.rxHero{padding-top:46px}.rxPreviewContent{grid-template-columns:132px minmax(0,1fr)}.rxPreviewSide{padding:16px 8px}.rxPreviewNav{padding:10px 7px;gap:6px;font-size:11px}.rxPreviewMain{padding:18px 16px}.rxPreviewModules{gap:8px}.rxPreviewModule{padding:12px 10px}.rxModuleHead{gap:5px}.rxModuleName{font-size:12px}.rxCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
- @media(max-width:640px){.rxWrap{width:calc(100% - 32px)}.rxHead{height:auto;padding-top:18px;padding-bottom:18px;align-items:center;flex-direction:row;gap:12px}.rxBrand{gap:8px}.rxBrand img{width:170px}.rxBrand small{display:none}.rxNav{gap:10px}.rxNav a{font-size:13px}.rxNav a[href="#products"]{display:none}.rxNav .rxNavLogin{padding:10px 15px}.rxHero{padding-top:39px;padding-bottom:12px}.rxEyebrow{font-size:10px;letter-spacing:.08em;text-align:center;justify-content:center}.rxEyebrow:before{display:none}.rxHero h1{margin:17px 0 15px}.rxHero h1 .rxHeroLead{font-size:clamp(29px,8vw,38px)}.rxHero h1 em{font-size:clamp(32px,8.6vw,42px)}.rxHeroCopy p{font-size:14px;line-height:1.6;margin-bottom:20px}.rxHero .rxPrimary{padding:13px 22px}.rxWorkspacePreview{margin-top:29px}.rxPreviewTop{padding:11px 12px}.rxPreviewContent{grid-template-columns:1fr}.rxPreviewSide{display:none}.rxPreviewMain{padding:17px 12px}.rxPreviewHeading h3{font-size:18px}.rxPreviewModules{grid-template-columns:1fr;gap:9px}.rxPreviewModule{padding:13px 14px}.rxModuleSample{min-height:0}.rxPreviewFoot{font-size:10px}.rxSection{padding:35px 0 58px}.rxSectionHeading h2{font-size:30px}.rxSectionHeading p{font-size:14px}.rxCards{grid-template-columns:1fr}.rxCard{min-height:260px}.rxFooter{flex-wrap:wrap}}
+ @media(max-width:980px){.rxCard:not(:last-child):after{display:none}.rxWrap{width:min(100% - 48px,800px)}.rxHero{padding-top:46px}.rxPreviewContent{grid-template-columns:126px minmax(0,1fr)}.rxPreviewSide{padding:16px 7px}.rxPreviewNav{padding:10px 7px;gap:6px;font-size:11px}.rxPreviewMain{padding:18px 14px}.rxPreviewStats{gap:7px}.rxStat{padding:11px 9px}.rxStatValue{font-size:22px}.rxPreviewPanels{gap:8px}.rxPreviewPanel{padding:12px}.rxCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:640px){.rxWrap{width:calc(100% - 32px)}.rxHead{height:auto;padding-top:18px;padding-bottom:18px;align-items:center;flex-direction:row;gap:12px}.rxBrand{gap:8px}.rxBrand img{width:170px}.rxBrand small{display:none}.rxNav{gap:10px}.rxNav a{font-size:13px}.rxNav a[href="#products"]{display:none}.rxNav .rxNavLogin{padding:10px 15px}.rxHero{padding-top:39px;padding-bottom:12px}.rxEyebrow{font-size:10px;letter-spacing:.08em;text-align:center;justify-content:center}.rxEyebrow:before{display:none}.rxHero h1{margin:17px 0 15px}.rxHero h1 .rxHeroLead{font-size:clamp(29px,8vw,38px)}.rxHero h1 em{font-size:clamp(32px,8.6vw,42px)}.rxHeroCopy p{font-size:14px;line-height:1.6;margin-bottom:20px}.rxHero .rxPrimary{padding:13px 22px}.rxWorkspacePreview{margin-top:29px}.rxPreviewTop{padding:11px 12px}.rxPreviewContent{grid-template-columns:1fr}.rxPreviewSide{display:none}.rxPreviewMain{padding:16px 12px}.rxPreviewHeading h3{font-size:18px}.rxPreviewDate{font-size:9px;padding:6px}.rxPreviewStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rxStat{padding:11px}.rxPreviewPanels{grid-template-columns:1fr;gap:10px}.rxActivityBar{flex-wrap:wrap;font-size:10px}.rxScheduleRow{grid-template-columns:46px minmax(0,1fr) auto;gap:6px}.rxPreviewFoot{font-size:10px}.rxSection{padding:35px 0 58px}.rxSectionHeading h2{font-size:30px}.rxSectionHeading p{font-size:14px}.rxCards{grid-template-columns:1fr}.rxCard{min-height:260px}.rxFooter{flex-wrap:wrap}}
  @media(prefers-reduced-motion:reduce){.rxHeroIllustration,.rxHeroIllustration:hover{transform:none;transition:none}.rxCard,.rxPrimary{transition:none}.rxCard:hover,.rxPrimary:hover{transform:none}}
  `}</style>
  <header className="rxWrap rxHead"><Link href="/" className="rxBrand" aria-label="Robotronix Education Suite home"><img src="/brand/robotronix-horizontal.png" alt="Robotronix"/><small>EDUCATION SUITE</small></Link><nav className="rxNav" aria-label="Main navigation"><a href="#products">Explore the platform</a><Link href="/login" className="rxNavLogin">Sign in</Link></nav></header>
@@ -138,17 +153,31 @@ function SuiteHomePage({products}:{products:readonly string[]}){
        {options.map(x=><div className="rxPreviewNav" key={x.id}><ProductIcon kind={x.symbol}/>{x.name}</div>)}
       </aside>
       <div className="rxPreviewMain">
-       <div className="rxPreviewHeading"><div><h3>Your work, all in one place</h3><p>Stay connected across your learning programs</p></div><span className="rxPreviewAccent">Workspace</span></div>
-       <div className="rxPreviewModules">
-        {options.map(x=><div className="rxPreviewModule" key={x.id}>
-         <div className="rxModuleHead"><span className="rxModuleIcon" style={{color:x.accent,background:x.accent+"16"}}><ProductIcon kind={x.symbol}/></span><span className="rxModuleName">{x.name}</span></div>
-         <p className="rxModuleSubtitle">{x.id==="crm"?"From enquiry to enrollment":x.id==="portal"?"Learning and class delivery":"Plan and follow through"}</p>
-         <div className="rxModuleSample">
-          {x.id==="crm"?<><div className="rxSampleRow"><span><span className="rxSampleDot"/>New enquiry</span><strong>Follow up</strong></div><div className="rxSampleRow"><span>Demo booking</span><strong>Scheduled</strong></div></>:x.id==="portal"?<><div className="rxSampleRow"><span><span className="rxSampleDot"/>Today's class</span><strong>Ready</strong></div><div className="rxSampleRow"><span>Learner progress</span><strong>On track</strong></div></>:<><div className="rxSampleRow"><span><span className="rxSampleDot"/>Today's priorities</span><strong>In progress</strong></div><div className="rxSampleRow"><span>Team follow-ups</span><strong>Planned</strong></div></>}
-         </div>
-         <div className="rxModuleFooter">{x.features}</div>
-        </div>)}
+       <div className="rxPreviewHeading"><div><h3>Overview</h3><p>Everything that needs your attention, in one place</p></div><span className="rxPreviewDate">Today · Sample workspace</span></div>
+       <div className="rxPreviewStats">
+        <div className="rxStat"><span className="rxStatLabel">Active learners</span><strong className="rxStatValue">128</strong><span className="rxStatFoot positive">↑ 12 this month</span></div>
+        <div className="rxStat"><span className="rxStatLabel">Classes today</span><strong className="rxStatValue">06</strong><span className="rxStatFoot">2 scheduled next</span></div>
+        <div className="rxStat"><span className="rxStatLabel">Open enquiries</span><strong className="rxStatValue">24</strong><span className="rxStatFoot">5 need follow-up</span></div>
+        <div className="rxStat"><span className="rxStatLabel">Tasks pending</span><strong className="rxStatValue">08</strong><span className="rxStatFoot">3 due today</span></div>
        </div>
+       <div className="rxPreviewPanels">
+        <div className="rxPreviewPanel">
+         <div className="rxPanelHead"><h4>Upcoming classes</h4><span>Academy</span></div>
+         <div className="rxScheduleRow"><span className="rxScheduleTime">10:30</span><div className="rxScheduleDetail"><strong>Robotics Foundations</strong><small>Group A · Trainer assigned</small></div><span className="rxStatus">Ready</span></div>
+         <div className="rxScheduleRow"><span className="rxScheduleTime">12:00</span><div className="rxScheduleDetail"><strong>Python Beginners</strong><small>Group B · Online session</small></div><span className="rxStatus upcoming">Upcoming</span></div>
+         <div className="rxScheduleRow"><span className="rxScheduleTime">16:00</span><div className="rxScheduleDetail"><strong>Creative Learning Club</strong><small>Group C · Classroom session</small></div><span className="rxStatus upcoming">Upcoming</span></div>
+        </div>
+        <div className="rxPreviewPanel">
+         <div className="rxPanelHead"><h4>Needs attention</h4><span>CRM &amp; Tasks</span></div>
+         <div className="rxActionPanel">
+          <div className="rxAttentionRow"><span className="rxAttentionIcon">5</span><div className="rxAttentionBody"><strong>Enquiries awaiting follow-up</strong><span>Contact interested learners and parents · Connect CRM</span></div></div>
+          <div className="rxAttentionRow"><span className="rxAttentionIcon">3</span><div className="rxAttentionBody"><strong>Tasks due today</strong><span>Review priorities and assigned work · My Tasks</span></div></div>
+          <div className="rxAttentionRow"><span className="rxAttentionIcon">2</span><div className="rxAttentionBody"><strong>Class updates to review</strong><span>Check sessions and learner progress · Academy</span></div></div>
+         </div>
+        </div>
+       </div>
+       <div className="rxActivityBar"><span>Connected workflow: <strong>Enquiry → Enrollment → Classes → Follow-ups</strong></span><span>Illustrative data</span></div>
+
       </div>
      </div>
     </div>
