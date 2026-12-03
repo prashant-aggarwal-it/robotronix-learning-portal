@@ -26,6 +26,16 @@ export async function connectSession(request:NextRequest):Promise<ConnectSession
  // Keep original behavior for existing legacy Portal deployments.
  if(!resolveDeploymentConfig(process.env).legacyDefault&&!actorEmailVerified)
   return connectFailure("Verify your account email before using Connect.",403);
+ // For SaaS-linked CRM tenants, membership alone does not bypass a disabled
+ // Suite subscription. Standalone CRM tenants remain unaffected.
+ const match=request.nextUrl.pathname.match(/^\\/api\\/connect\\/workspaces\\/([0-9a-f-]{36})(?:\\/|$)/i);
+ if(match){
+  const {data:allowed,error:gateError}=await admin.rpc("saas_connect_tenant_allowed_v1",{
+   p_actor_id:user.id,p_tenant_id:match[1]
+  });
+  if(gateError)return connectFailure("Workspace subscription verification unavailable.",503);
+  if(allowed!==true)return connectFailure("This organization or module is unavailable.",403);
+ }
  return {admin,actorId:user.id,actorEmail:user.email?.trim().toLowerCase()??null,actorEmailVerified};
 }
 export function isConnectSession(value:ConnectSession|NextResponse):value is ConnectSession{
