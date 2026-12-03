@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {FormEvent,Suspense,useEffect,useState} from "react";
-import {useParams,useSearchParams} from "next/navigation";
+import {useParams,useSearchParams,useRouter} from "next/navigation";
 import {AppShell} from "@/components/AppShell";
 import {AdminPageHeader} from "@/components/admin/AdminPageHeader";
 import {GridSearch} from "@/components/admin/GridFilterControls";
@@ -20,6 +20,7 @@ const fields:Record<Kind,string[]>={
 const label=(name:string)=>name.replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase());
 function AcademyRecords(){
  const searchParams=useSearchParams();
+ const router=useRouter();
  const {academySlug}=useParams<{academySlug:string}>();
  const [orgId,setOrgId]=useState(""),[kind,setKind]=useState<Kind>("students");
  const [accessLoading,setAccessLoading]=useState(true);
@@ -57,6 +58,10 @@ function AcademyRecords(){
   const requested=searchParams.get("kind");
   if(requested&&kinds.includes(requested as Kind))setKind(requested as Kind);
  },[searchParams]);
+ // Backward-compatible legacy SaaS records link: never render a second Students CRUD UI.
+ useEffect(()=>{
+  if(orgId&&kind==="students")router.replace("/"+academySlug+"/manage/students");
+ },[orgId,kind,academySlug,router]);
  async function refresh(which:Kind=kind,id:string=orgId){
   if(!id)return;
   try{const data=await authorizedFetch("/api/platform/academy-records?organizationId="+encodeURIComponent(id)+"&kind="+which);
@@ -112,6 +117,7 @@ function AcademyRecords(){
  const toggleSort=(column:string)=>{if(sortKey===column)setSortDir(d=>d==="asc"?"desc":"asc");else{setSortKey(column);setSortDir("asc");}setPage(1)};
  if(accessLoading||verifiedSlug!==academySlug)return <main className="authPage"><div role="status" className="authCard">Verifying Academy permissions…</div></main>;
  if(!orgId)return <main className="authPage"><div className="authCard" role="alert">{error||"Academy unavailable"} <Link href="/workspace">Return to Suite</Link></div></main>;
+ if(kind==="students")return <main className="authPage"><div className="authCard" role="status">Opening shared Student Directory…</div></main>;
  return <AppShell role="admin" tenantAcademy={{slug:academySlug,activeKind:kind}}>
   <AdminPageHeader title="Academy records" description="Manage students, trainers, courses and enrollments with organization-specific permissions."/>
   <div style={{maxWidth:1180,margin:"auto"}}>
