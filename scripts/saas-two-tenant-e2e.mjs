@@ -427,6 +427,23 @@ async function run(){
     await taskLink.waitFor({timeout:25000});
     assert((await taskLink.getAttribute("href"))?.includes(workspace),
      label+" browser Tasks navigation has correct organization link");
+    // Tenant-aware Academy must reuse the original Admin shell without
+    // linking newly invited organization members to global /admin routes.
+    const selection=await request(multi,"GET","/api/platform/organizations?organizationId="+org);
+    const selectedOrg=selection.body?.organizations?.find(row=>row.id===org);
+    if(!selection.body?.ok||!selectedOrg?.slug)throw new Error("Synthetic Academy slug unavailable");
+    await page.goto(base+"/"+selectedOrg.slug+"/manage",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor({timeout:30000});
+    assert(await page.locator(".workspaceSidebar").isVisible(),
+     label+" SaaS Academy displays the original shared Admin sidebar");
+    assert(await page.locator('a[href^="/admin"]').count()===0,
+     label+" SaaS Academy does not expose global legacy Admin routes");
+    await page.goto(base+"/"+selectedOrg.slug+"/manage/records?kind=students",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Academy records"}).waitFor({timeout:30000});
+    assert(await page.locator('a[href^="/admin"]').count()===0,
+     label+" SaaS Academy record management remains scoped");
+    await page.goto(base+"/workspace",{waitUntil:"domcontentloaded"});
+    await page.getByRole("combobox",{name:"Active organization"}).waitFor({timeout:30000});
    }
    await page.setViewportSize({width:390,height:844});
    assert(await page.getByRole("combobox",{name:"Active organization"}).isVisible(),
