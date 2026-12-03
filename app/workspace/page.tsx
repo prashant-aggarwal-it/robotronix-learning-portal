@@ -21,6 +21,8 @@ export default function WorkspacePage(){
  const [current,setCurrent]=useState("");
  const [familyOrgs,setFamilyOrgs]=useState<string[]>([]);
  const [links,setLinks]=useState<ModuleLinks|null>(null);
+ const [entitlements,setEntitlements]=useState<Record<string,boolean>|null>(null);
+ const [entitlementError,setEntitlementError]=useState(false);
  const [linksStatus,setLinksStatus]=useState<"loading"|"ready"|"error">("loading");
  const [status,setStatus]=useState<"loading"|"ready"|"error">("loading");
  const [message,setMessage]=useState("");
@@ -51,18 +53,24 @@ export default function WorkspacePage(){
  }catch{if(live){setMessage("Your workspace could not be loaded. Please refresh or sign in again.");setStatus("error");}}
  })();return()=>{live=false};},[router]);
  useEffect(()=>{let live=true;
-  setLinks(null);setLinksStatus("loading");
+  setLinks(null);setLinksStatus("loading");setEntitlements(null);setEntitlementError(false);
   if(!current)return()=>{live=false};
   (async()=>{try{
    const client=getSupabaseBrowserClient(),session=(await client?.auth.getSession())?.data.session;
    if(!session)throw Error("Sign in first");
-   const response=await fetch("/api/platform/organization-links?organizationId="+encodeURIComponent(current),{
+   const response=await fetch("/api/platform/organization-modules?organizationId="+encodeURIComponent(current),{
     headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"
    });
-   const body=await response.json().catch(()=>null);
-   if(!response.ok||!body?.ok||!body.links)throw Error("Organization module links unavailable");
+   const access=await response.json().catch(()=>null);
+   if(!response.ok||!access?.ok||!access.modules)throw Error("Organization entitlements unavailable");
+   if(live)setEntitlements(access.modules as Record<string,boolean>);
+   const linksResponse=await fetch("/api/platform/organization-links?organizationId="+encodeURIComponent(current),{
+    headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"
+   });
+   const body=await linksResponse.json().catch(()=>null);
+   if(!linksResponse.ok||!body?.ok||!body.links)throw Error("Organization module links unavailable");
    if(live){setLinks(body.links as ModuleLinks);setLinksStatus("ready");}
-  }catch{if(live)setLinksStatus("error");}})();
+  }catch{if(live){setLinksStatus("error");setEntitlementError(true);}}})();
   return()=>{live=false};
  },[current]);
  const org=workspaces.find(x=>x.id===current);
@@ -77,7 +85,7 @@ export default function WorkspacePage(){
   {id:"tasks",href:linksStatus==="ready"&&org.tasksAccess&&links?.tasks.status==="ready"&&links.tasks.workspaces?.length?
     "/tasks/connected?view=teams&suiteWorkspace="+encodeURIComponent(links.tasks.workspaces[0].id):null,
    description:"Priorities, planning and collaborative tasks.",detail:linksStatus==="loading"?"Checking Tasks access…":"Tasks workspace unavailable"}
- ].filter(x=>org.modules.includes(x.id)):[];
+ ].filter(x=>entitlements?.[x.id]===true):[];
  return <main className="suiteHome">
   <header className="suiteHomeHeader">
    <div><span className="suiteEyebrow">{branding?.name||"Robotronix Education Suite"}</span>
@@ -90,6 +98,8 @@ export default function WorkspacePage(){
   {status==="ready"&&!org&&<p role="status">Select an organization to open its applications.</p>}
   {status==="ready"&&org&&<>
    <h2>Your applications</h2>
+   {entitlements===null&&linksStatus==="loading"&&<p role="status">Verifying your subscription and applications…</p>}
+   {entitlementError&&entitlements===null&&<p role="alert" className="suiteOrgError">Module permissions could not be verified. Refresh this page to retry.</p>}
    <div className="suiteHomeGrid" aria-label="Your enabled applications">
     {entries.map(entry=>{
      const module=suiteModuleById(entry.id==="academy"?"portal":entry.id==="crm"?"crm":"tasks");
@@ -100,13 +110,13 @@ export default function WorkspacePage(){
       <div key={entry.id} className="suiteHomeCard" aria-disabled="true">{body}</div>;
     })}
    </div>
-   {linksStatus==="error"&&org.modules.some(id=>id==="crm"||id==="tasks")&&
+   {linksStatus==="error"&&entitlements!==null&&(entitlements.crm||entitlements.tasks)&&
     <p role="alert" className="suiteOrgError">CRM and Tasks access could not be verified. Refresh this page to retry.</p>}
    {org.role==="owner"&&<section className="suiteWorkspaceSettings">
     <h2>Organization settings</h2>
     <nav aria-label="Organization settings">
      <Link href="/workspace/invitations">Invite team members</Link>
-     {org.modules.includes("academy")&&<><Link href="/workspace/families">Invite families</Link>
+     {entitlements?.academy===true&&<><Link href="/workspace/families">Invite families</Link>
       <Link href="/workspace/trainers">Link trainers</Link>
       <Link href="/onboarding/branding">Academy branding</Link>
       <Link href={"/"+org.slug}>Academy entry page</Link></>}
