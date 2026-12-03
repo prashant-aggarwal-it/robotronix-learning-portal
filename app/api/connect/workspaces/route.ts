@@ -1,3 +1,4 @@
+import {resolveDeploymentConfig} from "@/lib/platform/deployment";
 import {NextRequest,NextResponse} from "next/server";
 import {connectSession,isConnectSession,connectFailure,connectRpcFailure,invokeConnect,noStore} from "@/lib/server/connect-auth";
 export const dynamic="force-dynamic";
@@ -7,6 +8,9 @@ export async function GET(request:NextRequest){
  if(result.error)return connectRpcFailure(result.error,result.code);
  const workspaces=result.data||[];
  // Hide SaaS-linked CRM tenants with revoked membership or disabled subscriptions.
+ const deployment=resolveDeploymentConfig(process.env);
+ if(deployment.legacyDefault||deployment.mode!=="combined"||!deployment.products.includes("portal"))
+  return NextResponse.json({ok:true,workspaces},{headers:noStore});
  const permissions=await Promise.all(workspaces.map(w=>auth.admin.rpc("saas_connect_tenant_allowed_v1",{
   p_actor_id:auth.actorId,p_tenant_id:w.tenant_id
  })));
@@ -16,9 +20,12 @@ export async function GET(request:NextRequest){
 export async function POST(request:NextRequest){
  const auth=await connectSession(request);if(!isConnectSession(auth))return auth;
  // SaaS organization customers cannot create unbilled standalone CRM tenants.
- const {data:orgs,error:orgError}=await auth.admin.rpc("saas_authorized_organizations",{p_actor_id:auth.actorId});
- if(orgError)return connectFailure("Organization access verification unavailable.",503);
- if(Array.isArray(orgs)&&orgs.length>0)return connectFailure("Contact the platform administrator to manage organization workspaces.",403);
+ const deployment=resolveDeploymentConfig(process.env);
+ if(!deployment.legacyDefault&&deployment.mode==="combined"&&deployment.products.includes("portal")){
+  const {data:orgs,error:orgError}=await auth.admin.rpc("saas_authorized_organizations",{p_actor_id:auth.actorId});
+  if(orgError)return connectFailure("Organization access verification unavailable.",503);
+  if(Array.isArray(orgs)&&orgs.length>0)return connectFailure("Contact the platform administrator to manage organization workspaces.",403);
+ }
  const body=await request.json().catch(()=>null);
  if(!body||typeof body!=="object"||Array.isArray(body))return connectFailure("Invalid workspace request.",400);
  const name=typeof body.name==="string"?body.name.trim():"";
