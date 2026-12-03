@@ -91,7 +91,7 @@ function AcademyRecords(){
  const activeFields=editing?(kind==="students"?fields.students:kind==="trainers"?fields.trainers:kind==="courses"?["title"]:["status"]):fields[kind];
  if(accessLoading)return <main className="authPage"><div role="status" className="authCard">Verifying Academy permissions…</div></main>;
  if(!orgId)return <main className="authPage"><div className="authCard" role="alert">{error||"Academy unavailable"} <Link href="/workspace">Return to Suite</Link></div></main>;
- return <AppShell role="admin" tenantAcademy={{slug:academySlug}}>
+ return <AppShell role="admin" tenantAcademy={{slug:academySlug,activeKind:kind}}>
   <AdminPageHeader title="Academy records" description="Manage students, trainers, courses and enrollments with organization-specific permissions."/>
   <div style={{maxWidth:1180,margin:"auto"}}>
 
