@@ -130,9 +130,9 @@ async function run(){
  const earlyB=await request(b,"POST","/api/platform/academy/students",{organizationId:B,full_name:"SaaS E2E Student B"});
  if(earlyB.status!==201||!earlyB.body?.data?.id)throw Error("DEV expiry probe fixture creation failed");
  const earlyBStudentId=earlyB.body.data.id;
- const directB=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},
+ const expiryProbeClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},
   global:{headers:{authorization:"Bearer "+b.token,"x-organization-id":B}}});
- const directBStudent=async()=>directB.from("students").select("id").eq("id",earlyBStudentId);
+ const directBStudent=async()=>expiryProbeClient.from("students").select("id").eq("id",earlyBStudentId);
  const beforeExpiry=await directBStudent();
  assert(!beforeExpiry.error&&beforeExpiry.data?.length===1,
   "Active subscription permits owner's own organization record via direct Supabase REST");
