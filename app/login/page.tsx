@@ -138,9 +138,9 @@ function LoginContent(){
  @media(max-width:810px){.loginSuiteShell{grid-template-columns:1fr;max-width:580px}.loginSuiteStory{padding:24px 30px;gap:8px}.loginSuiteStory h2{font-size:26px;margin:10px 0}.loginSuiteBenefits{display:none}.loginSuiteForm{padding:28px}.loginSuite{padding:18px 14px}}
  @media(max-width:420px){.loginSuiteForm{padding:22px}.loginSuiteStory{padding:20px 23px}}
  `}</style>;
-return <main className={isSuite?"loginSuite":"authPage"} style={academyName?themeToCssVariables(generatePalette(academyAccent||"#6d3cc9")) as CSSProperties:undefined}>{isSuite&&suiteTheme}<div className={isSuite?"loginSuiteShell":undefined}>{isSuite&&<aside className="loginSuiteStory"><div><span className="loginSuiteStoryLabel">WELCOME BACK</span><h2>Your academy. Your workspace. All connected.</h2><p>Sign in to manage your students, classes, enquiries and daily operations—all in one place.</p></div><div className="loginSuiteBenefits"><span><b>✓</b> Your organizations</span><span><b>✓</b> Your learning workspace</span><span><b>✓</b> Your assigned tools</span></div></aside>}<section className={isSuite?"loginSuiteForm":"authCard"}>
+return <main className={isSuite?"loginSuite":"authPage"} style={academyName?themeToCssVariables(generatePalette(academyAccent||"#6d3cc9")) as CSSProperties:undefined}>{isSuite&&suiteTheme}<div className={isSuite?"loginSuiteShell":undefined}>{isSuite&&<aside className="loginSuiteStory"><div><span className="loginSuiteStoryLabel">WELCOME BACK</span><h2>Your learning workspace. All connected.</h2><p>Manage learners, classes, enquiries and daily operations—all in one connected workspace.</p></div><div className="loginSuiteBenefits"><span><b>✓</b> Your organizations</span><span><b>✓</b> Your learning workspace</span><span><b>✓</b> Your assigned tools</span></div></aside>}<section className={isSuite?"loginSuiteForm":"authCard"}>
   <Link href="/" className="authBrand"><img src={academyLogo||"/brand/robotronix-horizontal.png"} alt={academyName||"Robotronix"} style={{objectFit:"contain"}} onError={e=>{e.currentTarget.src="/brand/robotronix-horizontal.png"}}/></Link>
-  <div className="formStepHead"><span>{productName.toUpperCase()}</span><h1>{academyName?`Sign in to ${academyName}`:"Sign in to your workspace"}</h1><p>Access your academy, students and daily work securely.</p></div>
+  <div className="formStepHead"><span>{productName.toUpperCase()}</span><h1>{academyName?`Sign in to ${academyName}`:"Sign in to your workspace"}</h1><p>Securely access your learning programs, learners and daily operations.</p></div>
   {academyName&&<p className="infoBanner">Academy: <strong>{academyName}</strong>. Access is verified using your account membership and permissions.</p>}
   {error&&<div role="alert" className="errorBanner">{error}</div>}
   <form className="formStack" onSubmit={passwordSignIn}>
@@ -161,7 +161,7 @@ return <main className={isSuite?"loginSuite":"authPage"} style={academyName?them
    {canRegister&&<button type="button" className="button secondary fullButton" disabled={loading||!email||password.length<8} onClick={register}>Create a new account</button>}
    {notice&&<p role="status" className="infoBanner">{notice}</p>}
   </form>
-  {isSuite&&<p style={{textAlign:"center",margin:"14px 0"}}>New to Robotronix? <Link href="/signup">Create an academy account</Link></p>}
+  {isSuite&&<p style={{textAlign:"center",margin:"14px 0"}}>New to Robotronix? <Link href="/signup">Create your account</Link></p>}
   <div className="authDivider"><span>or</span></div>
   <button className="button secondary fullButton" disabled={loading||!deployment} onClick={google}>Continue with Google</button>
   <details className="topGap"><summary>Sign in with email code</summary>
