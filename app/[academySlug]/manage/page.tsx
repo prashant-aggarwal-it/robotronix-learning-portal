@@ -47,9 +47,9 @@ export default function AcademyManagement(){
  const base="/"+academySlug+"/manage";
  return <AppShell role="admin" tenantAcademy={{slug:academySlug}}>
   <AdminPageHeader eyebrow="ACADEMY · ORGANIZATION" title="Dashboard" description={"Manage "+info.name+"'s learners, trainers, courses and enrollments in one connected workspace."}
-   actions={<Link className="button" href={base+"/records?kind=students"}>Manage learners</Link>}/>
+   actions={<Link className="button" href={base+"/students"}>Manage learners</Link>}/>
   <section className="dashboardKpis adminCommandKpis" aria-label="Academy operational metrics">
-   {recordKinds.map((kind,i)=><Link key={kind} className="adminKpiLink" href={base+"/records?kind="+kind}>
+   {recordKinds.map((kind,i)=><Link key={kind} className="adminKpiLink" href={(kind==="students"?base+"/students":base+"/records?kind="+kind)}>
     <KpiCard label={kind[0].toUpperCase()+kind.slice(1)} value={info[kind]} tone={(["teal","slate","purple","amber"] as const)[i]} detail="Open organization records"/>
    </Link>)}
   </section>
@@ -57,7 +57,7 @@ export default function AcademyManagement(){
    <div className="panel adminCommandPanel">
     <div className="panelHeader"><div><h2>Learning operations</h2><p>Manage records with verified organization access.</p></div></div>
     <div className="actionList adminCommandActions">
-     {recordKinds.map(kind=><Link key={kind} href={base+"/records?kind="+kind}><span className="adminAttentionDot"/>
+     {recordKinds.map(kind=><Link key={kind} href={(kind==="students"?base+"/students":base+"/records?kind="+kind)}><span className="adminAttentionDot"/>
        <span><b>{kind[0].toUpperCase()+kind.slice(1)}</b><small>View and maintain {kind} for {info.name}</small></span><span className="adminAttentionArrow">→</span>
       </Link>)}
     </div>
