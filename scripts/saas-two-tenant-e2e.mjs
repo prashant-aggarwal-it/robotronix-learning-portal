@@ -135,7 +135,9 @@ async function run(){
  const directBStudent=async()=>expiryProbeClient.from("students").select("id").eq("id",earlyBStudentId);
  const beforeExpiry=await directBStudent();
  assert(!beforeExpiry.error&&beforeExpiry.data?.length===1,
-  "Active subscription permits owner's own organization record via direct Supabase REST");
+  "Active subscription permits owner's own organization record via direct Supabase REST"+
+  " (error="+String(beforeExpiry.error?.code||"none")+
+  ", count="+String(beforeExpiry.data?.length??"null")+")");
  // Phase 4D: authenticated synthetic subscription expiry and restoration.
  // The DEV-only RPC is service-only, checks the synthetic org slug and qa_trial plan,
  // and restores the original interval even after an assertion error.
