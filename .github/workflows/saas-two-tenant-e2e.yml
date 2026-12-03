@@ -37,6 +37,11 @@ on:
       - lib/server/connect-auth.ts
       - components/RoleGuard.tsx
       - components/AppShell.tsx
+      - components/admin/StudentForm.tsx
+      - features/academy/students/**
+      - app/admin/students/**
+      - database/saas/103_option1_shared_student_profile.sql
+      - database/saas/104_option1_student_delete_dependency_guard.sql
       - components/SuiteHeader.tsx
       - components/ApplicationSwitcher.tsx
       - components/SuiteOrganizationSwitcher.tsx
