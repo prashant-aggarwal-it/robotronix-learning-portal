@@ -121,7 +121,8 @@ export function AppShell({ role, children, tenantAcademy }: { role: UserRole; ch
   // A SaaS owner reuses the original Admin shell, but never inherits legacy /admin links.
   const tenantNav=tenantAcademy?[
    {label:"Overview",href:tenantBase,group:"Workspace"},
-   ...(["students","trainers","courses","enrollments"] as const).map(kind=>({label:kind[0].toUpperCase()+kind.slice(1),href:tenantBase+"/records?kind="+kind,group:"Academy records"})),
+   {label:"Students",href:tenantBase+"/students",group:"Academy records"},
+   ...(["trainers","courses","enrollments"] as const).map(kind=>({label:kind[0].toUpperCase()+kind.slice(1),href:tenantBase+"/records?kind="+kind,group:"Academy records"})),
    {label:"Team invitations",href:"/workspace/invitations",group:"Settings"},
    {label:"Academy email",href:tenantBase+"/email",group:"Settings"},
    {label:"Suite workspace",href:"/workspace",group:"Workspace"}
