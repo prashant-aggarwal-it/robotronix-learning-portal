@@ -30,8 +30,8 @@ export function useAuthorizedProducts():readonly AuthorizedProduct[]{
      // Accept only known relative module route shapes; never caller-supplied URLs.
      return new RegExp("^/(?:admin|trainer|parent|student|connect|tasks)$").test(product.href)||
       new RegExp("^/[a-z0-9][a-z0-9-]*/(?:manage|trainer|family)$").test(product.href)||
-      new RegExp("^/connect\\?suiteTenant=[0-9a-f-]{36}$").test(product.href)||
-      new RegExp("^/tasks/connected\\?view=teams&suiteWorkspace=[0-9a-f-]{36}$").test(product.href);
+      new RegExp("^/connect[?]suiteTenant=[0-9a-f-]{36}$").test(product.href)||
+      new RegExp("^/tasks/connected[?]view=teams&suiteWorkspace=[0-9a-f-]{36}$").test(product.href);
     }) as AuthorizedProduct[];
     if(mounted&&generation===sequence)setProducts(verified);
    }catch{if(mounted&&generation===sequence)setProducts([]);}
