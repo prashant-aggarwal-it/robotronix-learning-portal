@@ -9,7 +9,7 @@ import {Pagination} from "@/components/admin/Pagination";
 import {SortableTh} from "@/components/admin/SortableTh";
 import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
 type Kind="students"|"trainers"|"courses"|"enrollments";
-type Row={id:string;full_name?:string;grade?:string;school?:string;title?:string;slug?:string;code?:string;status?:string;student_id?:string;course_id?:string;trainer_id?:string};
+type Row={id:string;full_name?:string;grade?:string;school?:string;title?:string;slug?:string;code?:string;status?:string;record_status?:string;designation?:string;student_id?:string;course_id?:string;trainer_id?:string};
 type Org={id:string;slug:string;role:string;modules:string[]};
 const kinds:Kind[]=["students","trainers","courses","enrollments"];
 const fields:Record<Kind,string[]>={
@@ -96,7 +96,14 @@ function AcademyRecords(){
  }
  const activeFields=editing?(kind==="students"?fields.students:kind==="trainers"?fields.trainers:kind==="courses"?["title"]:["status"]):fields[kind];
  const rowTitle=(row:Row)=>row.full_name||row.title||row.id;
- const rowDetail=(row:Row)=>kind==="students"?[row.grade,row.school].filter(Boolean).join(" · "):kind==="courses"?row.code||"":kind==="enrollments"?[row.student_id,row.course_id].filter(Boolean).join(" · "):"";
+ const displayLinked=(ref:"students"|"courses"|"trainers",id?:string)=>{
+  if(!id)return "Unassigned";
+  const found=lookups[ref]?.find(item=>item.id===id);
+  return found?.full_name||found?.title||"Linked record";
+ };
+ const rowDetail=(row:Row)=>kind==="students"?[row.grade,row.school].filter(Boolean).join(" · "):
+  kind==="courses"?row.code||"":kind==="trainers"?row.designation||"":
+  kind==="enrollments"?[displayLinked("students",row.student_id),displayLinked("courses",row.course_id),displayLinked("trainers",row.trainer_id)].join(" · "):"";
  const filtered=rows.filter(row=>(rowTitle(row)+" "+rowDetail(row)+" "+(row.status||"")).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>{
   const left=sortKey==="status"?(a.status||""):rowTitle(a),right=sortKey==="status"?(b.status||""):rowTitle(b);
   return left.localeCompare(right)*(sortDir==="asc"?1:-1);
@@ -144,7 +151,7 @@ function AcademyRecords(){
       <tbody>{paged.map(row=><tr key={row.id}>
        <td><strong>{rowTitle(row)}</strong></td>
        <td>{rowDetail(row)||"—"}</td>
-       <td>{row.status||"—"}</td>
+       <td>{row.status||row.record_status||"—"}</td>
        <td><button className="button ghost" type="button" onClick={()=>edit(row)}>Edit</button></td>
       </tr>)}</tbody>
      </table>
