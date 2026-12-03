@@ -58,7 +58,7 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxNav a{text-decoration:none;color:#2c3a54;font-size:15px;font-weight:700}.rxNav .rxNavLogin{background:#fff9;border:1px solid #d7c6f0;padding:12px 22px;border-radius:12px;color:#542fa9}
  .rxPrimary{background:linear-gradient(105deg,#6d3cc9,#cb319e)!important;color:white!important;display:inline-flex;align-items:center;gap:13px;border-radius:16px;padding:17px 26px;text-decoration:none;font-weight:750;font-size:15px;box-shadow:0 12px 28px #9b33c345,0 3px 0 #ffffff40 inset;transition:background .2s,transform .2s}
  .rxPrimary:hover{background:#4f27a8!important;transform:translateY(-2px)}
- .rxMainHero{position:relative;background:radial-gradient(ellipse 60% 60% at 50% 3%,#e8dbff9c,transparent 85%),linear-gradient(180deg,#fbf7ff 0%,#fdfbff 72%,#fff 100%);border-top:1px solid #f0e9f8}
+ .rxMainHero{position:relative;background:radial-gradient(ellipse 63% 60% at 15% 6%,#e5d2ff9e,transparent 85%),radial-gradient(ellipse 55% 52% at 92% 55%,#f4d5f277,transparent 88%),linear-gradient(135deg,#faf2ff 0%,#f9f6ff 48%,#fff8fd 100%);border-top:1px solid #f0e9f8}
  .rxHero{padding-top:54px;padding-bottom:14px;display:flex;flex-direction:column;align-items:center;gap:0}
  .rxHeroCopy{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:850px;width:100%}
  .rxEyebrow{font-size:12px;letter-spacing:.14em;color:#6d3cc9;font-weight:800;display:inline-flex;gap:10px;align-items:center}
@@ -71,29 +71,29 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxHero .rxPrimary{padding:15px 27px;border-radius:13px}
  .rxWorkspacePreview{position:relative;width:min(100%,1090px);margin:38px auto 0;padding:0;filter:drop-shadow(0 14px 26px #28395b12)}
  .rxPreviewShell{overflow:hidden;border:1px solid #dfe5ee;background:#fff;border-radius:18px;box-shadow:0 16px 42px #25375212}
- .rxPreviewTop{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(100deg,#f7f4ff,#fff 57%,#f7f8ff);border-bottom:1px solid #e4dfef;padding:12px 18px}
+ .rxPreviewTop{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(100deg,#f0e7ff,#fff 53%,#fceaf5);border-bottom:1px solid #e4d9ef;padding:12px 18px}
  .rxPreviewProduct{display:flex;align-items:center;gap:10px;font-size:13px;color:#24334c;font-weight:800}
  .rxPreviewMark{height:27px;width:27px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(140deg,#6738c7,#b935a2);color:#fff;font-weight:900;font-size:13px}
  .rxPreviewLabel{font-size:10px;font-weight:800;color:#718098;border:1px solid #e4eaf2;background:#f8fafc;border-radius:30px;padding:6px 10px;white-space:nowrap;letter-spacing:.04em}
  .rxPreviewContent{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:300px}
- .rxPreviewSide{background:linear-gradient(165deg,#51316f 0%,#62417d 55%,#4b376c 100%);color:#f6f0fc;border-right:1px solid #674883;padding:20px 13px;display:flex;flex-direction:column;gap:6px}
+ .rxPreviewSide{background:radial-gradient(circle at 10% 92%,#2c9fc047,transparent 42%),radial-gradient(circle at 96% 4%,#de4cb266,transparent 45%),linear-gradient(155deg,#352060 0%,#703dc4 62%,#a43b9c 100%);color:#fff;border-right:1px solid #7448aa;padding:20px 13px;display:flex;flex-direction:column;gap:6px}
  .rxPreviewSideTitle{font-size:9px;letter-spacing:.16em;color:#d8c5e9;font-weight:850;margin:3px 9px 13px}
  .rxPreviewNav{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;font-size:12px;font-weight:650;color:#eee5f6}
- .rxPreviewNav.active{background:#ffffff29;color:#fff;box-shadow:inset 3px 0 0 #f2a6e0}
+ .rxPreviewNav.active{background:linear-gradient(100deg,#ffffff35,#ffffff18);color:#fff;box-shadow:inset 3px 0 0 #f2ace3}
  .rxPreviewNav svg{width:17px;height:17px;flex-shrink:0}
- .rxPreviewMain{padding:22px 24px 25px;min-width:0;background:#f7f9fd}
+ .rxPreviewMain{padding:22px 24px 25px;min-width:0;background:linear-gradient(155deg,#f9f7ff 0%,#fff 49%,#fff9fd 100%)}
  .rxPreviewHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
  .rxPreviewHeading h3{font-size:21px;letter-spacing:-.035em;color:#22314a;margin:0 0 4px}
  .rxPreviewHeading p{font-size:12px;color:#7b879d;margin:0}
  .rxPreviewDate{display:flex;align-items:center;gap:6px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;padding:8px 11px;color:#61718a;font-size:11px;font-weight:750;white-space:nowrap}
  .rxPreviewStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
- .rxStat{position:relative;overflow:hidden;padding:14px 14px;background:#fff;border:1px solid #dbe2ee;border-radius:12px;min-width:0;box-shadow:0 4px 12px #26395508}.rxStat:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:#7c50ca}.rxStat:nth-child(2):before{background:#248d9a}.rxStat:nth-child(3):before{background:#dd8c33}.rxStat:nth-child(4):before{background:#dc6595}
+ .rxStat{position:relative;overflow:hidden;padding:14px 14px;background:linear-gradient(145deg,#fff 58%,#f9f5ff);border:1px solid #e3dcec;border-radius:12px;min-width:0;box-shadow:0 4px 12px #26395508}.rxStat:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:#7c50ca}.rxStat:nth-child(2):before{background:#248d9a}.rxStat:nth-child(3):before{background:#dd8c33}.rxStat:nth-child(4):before{background:#dc6595}
  .rxStatLabel{font-size:11px;font-weight:650;color:#727d93;display:block;margin-bottom:7px}
  .rxStatValue{font-size:25px;line-height:1.1;letter-spacing:-.04em;color:#213047;font-weight:820}
  .rxStatFoot{display:block;font-size:10px;margin-top:7px;color:#7f8a9c;white-space:normal}
  .rxStatFoot.positive{color:#128a72}
  .rxPreviewPanels{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);gap:12px}
- .rxPreviewPanel{background:#fff;border:1px solid #dfe5ef;border-radius:13px;padding:16px;min-width:0;box-shadow:0 4px 12px #25385608}
+ .rxPreviewPanel{background:linear-gradient(155deg,#fff 75%,#fbf6ff);border:1px solid #e3dcec;border-radius:13px;padding:16px;min-width:0;box-shadow:0 4px 12px #25385608}
  .rxPanelHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
  .rxPanelHead h4{margin:0;color:#273650;font-size:13px;letter-spacing:-.01em}
  .rxPanelHead span{font-size:10px;color:#64748b;font-weight:750}
@@ -111,10 +111,10 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxAttentionBody{display:grid;gap:4px;min-width:0}
  .rxAttentionBody strong{font-size:11px;font-weight:800;color:#273650}
  .rxAttentionBody span{font-size:10px;line-height:1.5;color:#7a8399}
- .rxActivityBar{display:flex;justify-content:space-between;gap:10px;margin-top:13px;padding:11px 13px;border-radius:11px;background:linear-gradient(100deg,#f0edfb,#edf5fc);border:1px solid #e0e4f4;color:#5e6783;font-size:11px}
+ .rxActivityBar{display:flex;justify-content:space-between;gap:10px;margin-top:13px;padding:11px 13px;border-radius:11px;background:linear-gradient(100deg,#eee5ff,#f9eaf5 62%,#eefbfb);border:1px solid #e0e4f4;color:#5e6783;font-size:11px}
  .rxActivityBar strong{color:#523c93}
  .rxInsightsGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
- .rxInsightPanel{background:#fff;border:1px solid #dfe5ef;border-radius:13px;padding:15px 16px;min-width:0;box-shadow:0 4px 12px #25385608}
+ .rxInsightPanel{background:linear-gradient(155deg,#fff 75%,#faf6ff);border:1px solid #e3dcec;border-radius:13px;padding:15px 16px;min-width:0;box-shadow:0 4px 12px #25385608}
  .rxInsightHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
  .rxInsightHead strong{font-size:13px;color:#283650}
  .rxInsightHead span{font-size:10px;color:#73839a}
