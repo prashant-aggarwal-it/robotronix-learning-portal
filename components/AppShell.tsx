@@ -138,10 +138,10 @@ export function AppShell({ role, children, tenantAcademy }: { role: UserRole; ch
           {role==="admin"?
             [...new Set((tenantNav??navByRole.admin).map(item=>item.group||"Other"))].map(group=>{
               const items=(tenantNav??navByRole.admin).filter(item=>(item.group||"Other")===group&&(item.href!=="/tasks"||hasTasksAccess));
-              const includesActive=items.some(item=>tenantAcademy?pathname===item.href.split("?")[0]:isActive(pathname,item.href));
+              const includesActive=items.some(item=>tenantAcademy?(pathname===item.href.split("?")[0]||(item.href===tenantBase+"/students"&&pathname.startsWith(item.href+"/"))):isActive(pathname,item.href));
               return <details key={group} className="suiteNavSection" open={includesActive||group==="Workspace"?true:undefined}>
                 <summary className="navGroupLabel">{group}<span aria-hidden="true">⌄</span></summary>
-                {items.map(item=><Link key={item.href} className={tenantAcademy?((item.href.includes("?")?item.href.endsWith("kind="+tenantAcademy.activeKind):pathname===item.href)?"active":""):isActive(pathname,item.href)?"active":""} href={item.href} title={sidebarCollapsed?item.label:undefined} aria-label={item.label}>
+                {items.map(item=><Link key={item.href} className={tenantAcademy?((item.href.includes("?")?item.href.endsWith("kind="+tenantAcademy.activeKind):(pathname===item.href||(item.href===tenantBase+"/students"&&pathname.startsWith(item.href+"/"))))?"active":""):isActive(pathname,item.href)?"active":""} href={item.href} title={sidebarCollapsed?item.label:undefined} aria-label={item.label}>
                   <AdminSidebarIcon href={tenantAcademy&&item.href.includes("kind=")?"/admin/"+item.href.split("kind=")[1]:item.href}/><span className="navItemText">{item.label}</span>
                 </Link>)}
               </details>;
