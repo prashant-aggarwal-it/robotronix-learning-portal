@@ -69,51 +69,51 @@ function SuiteHomePage({products}:{products:readonly string[]}){
  .rxHeroCopy p{max-width:670px;font-size:17px;line-height:1.6;color:#63708a;margin:0 0 23px}
  .rxHeroActions{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;align-items:center}
  .rxHero .rxPrimary{padding:15px 27px;border-radius:13px}
- .rxWorkspacePreview{position:relative;width:min(100%,1090px);margin:38px auto 0;padding:0 0 0;filter:drop-shadow(0 22px 35px #49318417)}
- .rxPreviewShell{overflow:hidden;border:1px solid #ddd4ee;background:#fff;border-radius:20px;box-shadow:0 3px 0 #fff inset,0 20px 50px #442d791c}
- .rxPreviewTop{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fbfaff;border-bottom:1px solid #ece7f3;padding:12px 18px}
- .rxPreviewProduct{display:flex;align-items:center;gap:10px;font-size:13px;color:#332857;font-weight:800}
- .rxPreviewMark{height:27px;width:27px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(140deg,#6738c7,#ce37a1);color:#fff;font-weight:900;font-size:13px}
- .rxPreviewLabel{font-size:10px;font-weight:800;color:#7d7197;border:1px solid #e9e2f5;background:#fff;border-radius:30px;padding:6px 10px;white-space:nowrap;letter-spacing:.04em}
+ .rxWorkspacePreview{position:relative;width:min(100%,1090px);margin:38px auto 0;padding:0;filter:drop-shadow(0 14px 26px #28395b12)}
+ .rxPreviewShell{overflow:hidden;border:1px solid #dfe5ee;background:#fff;border-radius:18px;box-shadow:0 16px 42px #25375212}
+ .rxPreviewTop{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-bottom:1px solid #e6ebf2;padding:12px 18px}
+ .rxPreviewProduct{display:flex;align-items:center;gap:10px;font-size:13px;color:#24334c;font-weight:800}
+ .rxPreviewMark{height:27px;width:27px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(140deg,#6738c7,#b935a2);color:#fff;font-weight:900;font-size:13px}
+ .rxPreviewLabel{font-size:10px;font-weight:800;color:#718098;border:1px solid #e4eaf2;background:#f8fafc;border-radius:30px;padding:6px 10px;white-space:nowrap;letter-spacing:.04em}
  .rxPreviewContent{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:300px}
- .rxPreviewSide{background:#312052;color:#eee7fc;padding:20px 13px;display:flex;flex-direction:column;gap:6px}
- .rxPreviewSideTitle{font-size:9px;letter-spacing:.16em;color:#c3afed;font-weight:850;margin:3px 9px 13px}
- .rxPreviewNav{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;font-size:12px;font-weight:650;color:#e7dcf9}
- .rxPreviewNav.active{background:#ffffff23;color:#fff}
+ .rxPreviewSide{background:#f5f7fb;color:#32415b;border-right:1px solid #e5eaf2;padding:20px 13px;display:flex;flex-direction:column;gap:6px}
+ .rxPreviewSideTitle{font-size:9px;letter-spacing:.16em;color:#8995a8;font-weight:850;margin:3px 9px 13px}
+ .rxPreviewNav{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;font-size:12px;font-weight:650;color:#52617b}
+ .rxPreviewNav.active{background:#ece8fa;color:#5735ab;box-shadow:inset 3px 0 0 #7549c9}
  .rxPreviewNav svg{width:17px;height:17px;flex-shrink:0}
- .rxPreviewMain{padding:22px 24px 25px;min-width:0;background:linear-gradient(155deg,#fff 50%,#fcfaff)}
+ .rxPreviewMain{padding:22px 24px 25px;min-width:0;background:#fbfcfe}
  .rxPreviewHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
- .rxPreviewHeading h3{font-size:21px;letter-spacing:-.035em;color:#242342;margin:0 0 4px}
+ .rxPreviewHeading h3{font-size:21px;letter-spacing:-.035em;color:#22314a;margin:0 0 4px}
  .rxPreviewHeading p{font-size:12px;color:#7b879d;margin:0}
- .rxPreviewDate{display:flex;align-items:center;gap:6px;border:1px solid #e8e4f0;border-radius:9px;background:#fff;padding:8px 11px;color:#5a5674;font-size:11px;font-weight:750;white-space:nowrap}
+ .rxPreviewDate{display:flex;align-items:center;gap:6px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;padding:8px 11px;color:#61718a;font-size:11px;font-weight:750;white-space:nowrap}
  .rxPreviewStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
- .rxStat{padding:13px 14px;background:#fff;border:1px solid #e9e5f0;border-radius:12px;min-width:0}
+ .rxStat{padding:13px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;min-width:0}
  .rxStatLabel{font-size:11px;font-weight:650;color:#727d93;display:block;margin-bottom:7px}
- .rxStatValue{font-size:25px;line-height:1.1;letter-spacing:-.04em;color:#282342;font-weight:820}
+ .rxStatValue{font-size:25px;line-height:1.1;letter-spacing:-.04em;color:#213047;font-weight:820}
  .rxStatFoot{display:block;font-size:10px;margin-top:7px;color:#7f8a9c;white-space:normal}
  .rxStatFoot.positive{color:#128a72}
  .rxPreviewPanels{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);gap:12px}
- .rxPreviewPanel{background:#fff;border:1px solid #e8e5ef;border-radius:13px;padding:16px;min-width:0}
+ .rxPreviewPanel{background:#fff;border:1px solid #e2e8f0;border-radius:13px;padding:16px;min-width:0}
  .rxPanelHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
- .rxPanelHead h4{margin:0;color:#302944;font-size:13px;letter-spacing:-.01em}
- .rxPanelHead span{font-size:10px;color:#7753b9;font-weight:750}
+ .rxPanelHead h4{margin:0;color:#273650;font-size:13px;letter-spacing:-.01em}
+ .rxPanelHead span{font-size:10px;color:#64748b;font-weight:750}
  .rxScheduleRow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f0eef5}
- .rxScheduleTime{font-size:11px;font-weight:800;color:#574f75}
+ .rxScheduleTime{font-size:11px;font-weight:800;color:#475872}
  .rxScheduleDetail{display:grid;gap:4px;min-width:0}
- .rxScheduleDetail strong{font-size:11px;color:#2e2b47;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .rxScheduleDetail strong{font-size:11px;color:#273650;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .rxScheduleDetail small{font-size:10px;color:#858ca1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .rxStatus{font-size:10px;font-weight:750;white-space:nowrap;padding:5px 8px;border-radius:20px;background:#eaf8f4;color:#168672}
- .rxStatus.upcoming{background:#f0ebff;color:#6c42bd}
+ .rxStatus.upcoming{background:#edf3fa;color:#4f6c93}
  .rxActionPanel{display:grid;gap:11px}
  .rxAttentionRow{display:flex;align-items:flex-start;gap:9px;padding:0 0 11px;border-bottom:1px solid #f0eef5}
  .rxAttentionRow:last-child{padding-bottom:0;border-bottom:0}
- .rxAttentionIcon{display:grid;place-items:center;flex-shrink:0;width:26px;height:26px;border-radius:8px;background:#f3ecff;color:#7541c3;font-size:13px;font-weight:800}
+ .rxAttentionIcon{display:grid;place-items:center;flex-shrink:0;width:26px;height:26px;border-radius:8px;background:#eef3f9;color:#425a7c;font-size:13px;font-weight:800}
  .rxAttentionBody{display:grid;gap:4px;min-width:0}
- .rxAttentionBody strong{font-size:11px;font-weight:800;color:#302a48}
+ .rxAttentionBody strong{font-size:11px;font-weight:800;color:#273650}
  .rxAttentionBody span{font-size:10px;line-height:1.5;color:#7a8399}
- .rxActivityBar{display:flex;justify-content:space-between;gap:10px;margin-top:13px;padding:11px 13px;border-radius:11px;background:#f5f1fe;color:#655388;font-size:11px}
- .rxActivityBar strong{color:#5735a0}
- .rxPreviewFoot{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:11px;color:#7f7696;line-height:1.4;text-align:center}
+ .rxActivityBar{display:flex;justify-content:space-between;gap:10px;margin-top:13px;padding:11px 13px;border-radius:11px;background:#f0f5fb;border:1px solid #e3ebf4;color:#607189;font-size:11px}
+ .rxActivityBar strong{color:#465c80}
+ .rxPreviewFoot{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:11px;color:#8290a4;line-height:1.4;text-align:center}
  .rxSection{position:relative;padding-top:56px;padding-bottom:74px;border-top:0}.rxSection:before{content:"";position:absolute;pointer-events:none;z-index:0;left:-12%;top:0;width:38%;height:90%;background:radial-gradient(ellipse,#4cddd217,transparent 70%)}.rxSection>*{position:relative;z-index:1}
  .rxSectionHeading{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:800px;margin:0 auto 35px;text-align:center}
  .rxSectionHeading h2{font-size:clamp(29px,3vw,42px);letter-spacing:-.04em;line-height:1.16;max-width:720px;margin:14px auto 0}
