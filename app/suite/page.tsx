@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useEffect,useState} from "react";
+import {useRouter} from "next/navigation";
 import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
 import {suiteModuleById,type SuiteModuleId} from "@/lib/platform/suite-modules";
 import {SuiteOrganizationSwitcher} from "@/components/SuiteOrganizationSwitcher";
@@ -26,6 +27,7 @@ async function request(path:string){
 }
 /** Landing page for verified module discovery. Never treats links as authorization. */
 export default function SuiteHome(){
+ const router=useRouter();
  const {branding}=useTenantBranding();
  const [products,setProducts]=useState<Product[]>([]);
  const [modules,setModules]=useState<Record<string,boolean>|null>(null);
@@ -49,7 +51,18 @@ export default function SuiteHome(){
   setLoading(true);setOrganizationName("");setNeedsSelection(false);setModules(null);setLinks(null);setOrganizationUnavailable(false);setHasOrganizations(false);setOrganizationError("");setError("");
   void request("/api/platform-admin/access").then(()=>{if(active)setAdminAccess(true)}).catch(()=>{if(active)setAdminAccess(false)});
   (async()=>{
-   const [p,capabilities]=await Promise.all([request("/api/platform/my-products"),request("/api/platform/capabilities")]);
+   const capabilities=await request("/api/platform/capabilities");
+   // SaaS memberships use the unified customer workspace. Keep legacy /suite
+   // discovery untouched for standalone installations and accounts without a SaaS organization.
+   if(capabilities.mode==="combined"&&capabilities.legacyDefault!==true){
+    try{
+     const orgs=await request("/api/platform/organizations") as OrgResponse;
+     if(orgs.organizations.length){router.replace("/workspace");return;}
+    }catch{
+     // The existing Suite logic below remains fail-closed if org discovery fails.
+    }
+   }
+   const p=await request("/api/platform/my-products");
    const singleModule=capabilities.legacyDefault!==true&&capabilities.products?.length===1;
    if(!active)return;
    const verified=(p.products||[]).filter((x:Product)=>["portal","crm","tasks"].includes(x.id));
@@ -73,7 +86,7 @@ export default function SuiteHome(){
   })().catch(e=>{if(active)setError(e instanceof Error?e.message:"Unable to load your applications")})
   .finally(()=>{if(active)setLoading(false)});
   return()=>{active=false};
- },[orgRevision]);
+ },[orgRevision,router]);
  const visible=products.filter(p=>!organizationUnavailable&&(!hasOrganizations||(!needsSelection&&modules?.[suiteModuleById(p.id).entitlement]===true)));
  return <main className="suiteHome">
   <header className="suiteHomeHeader">
