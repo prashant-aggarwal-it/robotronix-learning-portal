@@ -178,6 +178,8 @@ async function run(){
   assert(rpcError?.code==="42501","Expired subscription blocks direct privileged Academy CRUD RPC");
   const expiredApi=await request(b,"GET","/api/platform/academy/students?organizationId="+B);
   assert(expiredApi.status===403,"Expired subscription blocks authenticated Academy HTTP API");
+  const expiredProfileApi=await request(b,"GET","/api/platform/academy-students?organizationId="+B);
+  assert(expiredProfileApi.status===403,"Expired subscription blocks full Student Directory API");
   const directExpired=await directBStudent();
   assert(!directExpired.error&&directExpired.data?.length===0,
    "Expired subscription denies own organization record via direct Supabase REST");
@@ -213,6 +215,46 @@ async function run(){
   .update({grade:"5"}).eq("id",earlyBStudentId).select("id");
  assert(!restoredWrite.error&&restoredWrite.data?.length===1,
   "Restored subscription permits legitimate direct Supabase REST Academy update");
+ // Option 1 Batch 3 — rich student, guardian and tenant-safe CRUD tests.
+ const studentProfile={
+  fullName:"SaaS E2E Detailed Learner B",dob:"2014-08-17",grade:"Grade 6",
+  school:"Synthetic School B",city:"Delhi",state:"Delhi",country:"India",
+  timezone:"Asia/Kolkata",preferredClassDays:["Monday"],preferredTimeWindows:"4-6 PM",
+  motherName:"Synthetic Guardian",motherMobile:"+919811111111",fatherName:"",fatherMobile:"",
+  primaryGuardianName:"Synthetic Guardian",primaryGuardianRelationship:"mother",
+  primaryGuardianMobile:"+919811111111",primaryContact:"guardian",primaryWhatsApp:"+919811111111",
+  secondaryGuardianName:"",secondaryGuardianRelationship:"guardian",secondaryGuardianMobile:"",
+  alternateWhatsApp:"",parentLoginEmail:"family-b@example.invalid",
+  billingName:"Synthetic Guardian",billingEmail:"family-b@example.invalid",billingPhone:"+919811111111",
+  addressLine1:"123 Test Street",addressLine2:"",postalCode:"110092",interests:["Robotics"],
+  previousExperience:"Beginner",source:"Referral",recordStatus:"active"
+ };
+ let rich=await request(b,"POST","/api/platform/academy-students",{organizationId:B,student:studentProfile});
+ assert(rich.status===201&&rich.body?.data?.id,
+  "Authenticated School B creates atomic full learner and guardian profile");
+ const richId=rich.body.data.id;
+ rich=await request(b,"GET","/api/platform/academy-students/"+richId+"?organizationId="+B);
+ assert(rich.status===200&&rich.body?.data?.guardian?.primary_guardian_mobile==="+919811111111"
+  &&rich.body.data.city==="Delhi"&&rich.body.data.dob==="2014-08-17",
+  "Student profile retains original guardian, address and DOB fields");
+ const otherProfile=await request(a,"GET","/api/platform/academy-students/"+richId+"?organizationId="+A);
+ assert(otherProfile.status===403,"Foreign School A cannot access School B learner profile");
+ const wrongOwner=await request(a,"GET","/api/platform/academy-students/"+richId+"?organizationId="+B);
+ assert(wrongOwner.status===403,"Forged foreign organization cannot access student detail");
+ const roleProfile=await request(trainerActor,"GET","/api/platform/academy-students/"+richId+"?organizationId="+A);
+ assert(roleProfile.status===403,"Trainer cannot invoke Admin student profile service");
+ rich=await request(b,"PATCH","/api/platform/academy-students/"+richId,{
+  organizationId:B,student:{...studentProfile,school:"Synthetic School B Revised"}
+ });
+ assert(rich.status===200&&rich.body?.data?.school==="Synthetic School B Revised",
+  "Full student profile updates student and guardian atomically");
+ const indexed=await request(b,"GET","/api/platform/academy-students?organizationId="+B);
+ assert(indexed.status===200&&indexed.body?.data?.some(x=>x.id===richId&&x.guardian?.primary_guardian_name==="Synthetic Guardian"),
+  "Scoped student directory returns full guardian data");
+ const crossPatch=await request(a,"PATCH","/api/platform/academy-students/"+richId,{
+  organizationId:A,student:{...studentProfile,fullName:"Unauthorized"}
+ });
+ assert(crossPatch.status===403,"Foreign SaaS Admin cannot update another school's learner");
  // Phase 3E: three independent active CRM↔Academy installations concurrently.
  for(const [actor,tenant,label] of [[a,links.crmA,"A"],[b,links.crmB,"B"],[c,third.crmC,"C"]]){
   let response=await request(actor,"POST","/api/connect/workspaces/"+tenant+"/portal-integration",{action:"enable"});
@@ -506,9 +548,15 @@ async function run(){
     assert(await page.locator('a[href^="/admin"]').count()===0,
      label+" SaaS Academy does not expose global legacy Admin routes");
     await page.goto(base+"/"+selectedOrg.slug+"/manage/records?kind=students",{waitUntil:"domcontentloaded"});
-    await page.getByRole("heading",{name:"Academy records"}).waitFor({timeout:30000});
+    await page.getByRole("heading",{name:"Students",exact:true}).waitFor({timeout:30000});
+    assert(new URL(page.url()).pathname.endsWith("/manage/students"),
+     label+" legacy SaaS Students URL redirects to original shared directory");
     assert(await page.locator('a[href^="/admin"]').count()===0,
-     label+" SaaS Academy record management remains scoped");
+     label+" shared Student Directory has no global Admin links");
+    await page.goto(base+"/"+selectedOrg.slug+"/manage/students/new",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Add student manually"}).waitFor({timeout:30000});
+    assert(await page.getByRole("button",{name:"Save student"}).isVisible(),
+     label+" SaaS student creation reuses original full StudentForm");
     if(org===A){
      await page.goto(base+"/connect?suiteTenant="+crm,{waitUntil:"domcontentloaded"});
      await page.locator(".suiteUnifiedHeader").waitFor({timeout:30000});
