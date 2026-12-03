@@ -36,6 +36,8 @@ on:
       - lib/server/tasks/auth.ts
       - lib/server/connect-auth.ts
       - components/RoleGuard.tsx
+      - components/AppShell.tsx
+      - 'app/**/manage/**'
       - .github/workflows/saas-two-tenant-e2e.yml
   workflow_dispatch:
 concurrency:
