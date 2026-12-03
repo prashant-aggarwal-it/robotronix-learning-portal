@@ -4,6 +4,9 @@ import {FormEvent,Suspense,useEffect,useState} from "react";
 import {useParams,useSearchParams} from "next/navigation";
 import {AppShell} from "@/components/AppShell";
 import {AdminPageHeader} from "@/components/admin/AdminPageHeader";
+import {GridSearch} from "@/components/admin/GridFilterControls";
+import {Pagination} from "@/components/admin/Pagination";
+import {SortableTh} from "@/components/admin/SortableTh";
 import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
 type Kind="students"|"trainers"|"courses"|"enrollments";
 type Row={id:string;full_name?:string;grade?:string;school?:string;title?:string;slug?:string;code?:string;status?:string;student_id?:string;course_id?:string;trainer_id?:string};
@@ -23,6 +26,8 @@ function AcademyRecords(){
  const [rows,setRows]=useState<Row[]>([]),[lookups,setLookups]=useState<Record<string,Row[]>>({});
  const [form,setForm]=useState<Record<string,string>>({}),[editing,setEditing]=useState("");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+ const [search,setSearch]=useState(""),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(25);
+ const [sortKey,setSortKey]=useState("name"),[sortDir,setSortDir]=useState<"asc"|"desc">("asc");
  async function authorizedFetch(url:string,init?:RequestInit){
   const client=getSupabaseBrowserClient(),session=(await client?.auth.getSession())?.data.session;
   if(!session)throw Error("Sign in first");
@@ -62,7 +67,7 @@ function AcademyRecords(){
    }
   }catch(e){setError(e instanceof Error?e.message:"Unable to load records");}
  }
- useEffect(()=>{void refresh(kind,orgId);setForm({});setEditing("");},[kind,orgId]);
+ useEffect(()=>{void refresh(kind,orgId);setForm({});setEditing("");setSearch("");setPage(1);},[kind,orgId]);
  function edit(row:Row){
   setEditing(row.id);setError("");setMessage("");
   if(kind==="students")setForm({full_name:row.full_name||"",grade:row.grade||"",school:row.school||""});
@@ -89,6 +94,14 @@ function AcademyRecords(){
   finally{setBusy(false);}
  }
  const activeFields=editing?(kind==="students"?fields.students:kind==="trainers"?fields.trainers:kind==="courses"?["title"]:["status"]):fields[kind];
+ const rowTitle=(row:Row)=>row.full_name||row.title||row.id;
+ const rowDetail=(row:Row)=>kind==="students"?[row.grade,row.school].filter(Boolean).join(" · "):kind==="courses"?row.code||"":kind==="enrollments"?[row.student_id,row.course_id].filter(Boolean).join(" · "):"";
+ const filtered=rows.filter(row=>(rowTitle(row)+" "+rowDetail(row)+" "+(row.status||"")).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>{
+  const left=sortKey==="status"?(a.status||""):rowTitle(a),right=sortKey==="status"?(b.status||""):rowTitle(b);
+  return left.localeCompare(right)*(sortDir==="asc"?1:-1);
+ });
+ const paged=filtered.slice((page-1)*pageSize,page*pageSize);
+ const toggleSort=(column:string)=>{if(sortKey===column)setSortDir(d=>d==="asc"?"desc":"asc");else{setSortKey(column);setSortDir("asc");}setPage(1)};
  if(accessLoading)return <main className="authPage"><div role="status" className="authCard">Verifying Academy permissions…</div></main>;
  if(!orgId)return <main className="authPage"><div className="authCard" role="alert">{error||"Academy unavailable"} <Link href="/workspace">Return to Suite</Link></div></main>;
  return <AppShell role="admin" tenantAcademy={{slug:academySlug,activeKind:kind}}>
@@ -116,14 +129,27 @@ function AcademyRecords(){
      {editing&&<button className="button secondary" type="button" onClick={()=>{setEditing("");setForm({});}}>Cancel editing</button>}
     </form>
    </section>
-   <section style={{background:"white",borderRadius:16,padding:24,border:"1px solid #dce4f0"}}>
-    <h2>{label(kind)} ({rows.length})</h2>
-    {!rows.length&&<p>No records yet for this academy.</p>}
-    <ul style={{listStyle:"none",padding:0}}>{rows.map(row=><li key={row.id} style={{padding:"12px 0",borderBottom:"1px solid #e5e9f2"}}>
-      <strong>{row.full_name||row.title||row.id}</strong>
-      <p style={{fontSize:13,color:"#667085",margin:"4px 0"}}>{row.grade||row.code||row.status||""}</p>
-      <button className="button ghost" type="button" onClick={()=>edit(row)}>Edit</button>
-    </li>)}</ul>
+   <section className="panel" style={{minWidth:0}}>
+    <div className="panelHeader"><div><h2>{label(kind)} ({rows.length})</h2><p>Authorized records for this organization</p></div></div>
+    <GridSearch value={search} onChange={value=>{setSearch(value);setPage(1)}} placeholder={"Search "+label(kind).toLowerCase()} />
+    <div style={{overflowX:"auto",marginTop:16}}>
+     <table className="dataTable" style={{width:"100%"}}>
+      <thead><tr>
+       <SortableTh label={kind==="courses"?"Course":kind==="enrollments"?"Enrollment":"Name"} column="name" sortKey={sortKey} direction={sortDir} onSort={toggleSort}/>
+       <th scope="col">Details</th>
+       <SortableTh label="Status" column="status" sortKey={sortKey} direction={sortDir} onSort={toggleSort}/>
+       <th scope="col">Action</th>
+      </tr></thead>
+      <tbody>{paged.map(row=><tr key={row.id}>
+       <td><strong>{rowTitle(row)}</strong></td>
+       <td>{rowDetail(row)||"—"}</td>
+       <td>{row.status||"—"}</td>
+       <td><button className="button ghost" type="button" onClick={()=>edit(row)}>Edit</button></td>
+      </tr>)}</tbody>
+     </table>
+     {filtered.length===0&&<p role="status" style={{padding:16}}>{search?"No matching records.":"No records yet for this academy."}</p>}
+    </div>
+    <Pagination page={page} total={filtered.length} pageSize={pageSize} onPage={setPage} onPageSizeChange={size=>{setPageSize(size);setPage(1);}}/>
    </section>
   </div>
   {error&&<p role="alert" style={{marginTop:20,color:"#a11c35"}}>{error}</p>}
