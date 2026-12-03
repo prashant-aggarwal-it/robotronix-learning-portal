@@ -60,7 +60,7 @@ export function useAuthorizedProducts():readonly AuthorizedProduct[]{
     verified=entries.filter(x=>
      x&&typeof x==="object"&&["portal","crm","tasks"].includes(x.id)&&
      typeof x.label==="string"&&typeof x.href==="string"&&
-     /^\\/(?:admin|trainer|parent|student|connect|tasks)$/.test(x.href)
+     new RegExp("^/(?:admin|trainer|parent|student|connect|tasks)$").test(x.href)
     ) as AuthorizedProduct[];
     if(mounted&&generation===sequence)setProducts(verified);
    }catch{if(mounted&&generation===sequence)setProducts([]);}
