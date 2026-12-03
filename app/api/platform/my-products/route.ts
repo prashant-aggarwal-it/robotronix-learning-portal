@@ -31,7 +31,7 @@ export async function GET(request:NextRequest){
  // SaaS organizations have their own membership and subscription model.
  // Resolve those first; a legacy global /admin role must never substitute
  // for the selected organization's Academy authorization.
- if(!deployment.legacyDefault&&deployment.mode==="combined"){
+ if(!deployment.legacyDefault&&deployment.mode==="combined"&&deployment.products.includes("portal")){
   try{
    const {organizations}=await getAuthorizedOrganizations(token);
    if(organizations.length){
