@@ -6,7 +6,7 @@ import {TenantIdentity} from "./TenantIdentity";
 import {TenantVendorAttribution} from "./TenantVendorAttribution";
 import {useTenantBranding} from "./TenantBrandingProvider";
 import { ModeBadge } from "./ModeBadge";
-import {ApplicationSwitcher} from "./ApplicationSwitcher";
+import {SuiteHeader} from "./SuiteHeader";
 import {SuiteContextLink} from "./SuiteContextLink";
 import {useAuthorizedProducts} from "@/lib/platform/use-authorized-products";
 import { NotificationBell } from "./NotificationBell";
@@ -131,7 +131,7 @@ export function AppShell({ role, children, tenantAcademy }: { role: UserRole; ch
       <aside className="workspaceSidebar">
         <Link href={tenantAcademy?tenantBase:`/${role}`} className="sidebarBrand" aria-label={branding?.name||"Robotronix Learning Portal"}><TenantIdentity/></Link>
         <div className="portalName">Learning Portal <span>{role==="admin"?"Admin":"Trainer"}</span></div>
-        {role==="admin"&&<ApplicationSwitcher current="portal"/>}
+        
         {role==="admin"&&<button type="button" className="adminSidebarToggle" onClick={toggleSidebar} aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed?"Expand admin navigation":"Collapse admin navigation"} title={sidebarCollapsed?"Expand navigation":"Collapse navigation"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d={sidebarCollapsed?"m15 10 3 2-3 2":"m17 10-3 2 3 2"}/></svg><span>{sidebarCollapsed?"":"Collapse menu"}</span></button>}
         <nav className="sidebarNav suiteGroupedNav" ref={sidebarRef}>
           {role==="admin"?
@@ -149,7 +149,7 @@ export function AppShell({ role, children, tenantAcademy }: { role: UserRole; ch
         </nav>
         <div className="sidebarFooter"><div className="roleBadge"><span className="statusDot"/> {role==="admin"?"Administrator":"Trainer account"}</div><SignOutButton className="sidebarSignout" label="Sign out"/></div>
       </aside>
-      <div className="workspaceMain"><header className="workspaceTopbar"><div><SuiteContextLink module="portal"/><span className="workspaceCrumb">{pathname.split("/").filter(Boolean).slice(1).map(s=>s.replaceAll("-"," ")).join(" / ")||"overview"}</span></div><div className="topbarActions"><ThemeSwitcher/>{!tenantAcademy&&<NotificationBell role={role}/>}<SignOutButton/></div></header><main className="workspaceContent">{children}</main>{role==="admin"&&!tenantAcademy&&<AdminRecordHistory/>}<div className="footer">{branding?.name||"Robotronix™ Learning Portal"} · Structured learning, visible progress, connected operations <TenantVendorAttribution/></div></div><ModeBadge /></div>
+      <div className="workspaceMain"><SuiteHeader current="portal" context={<><SuiteContextLink module="portal"/><span className="workspaceCrumb">{pathname.split("/").filter(Boolean).slice(1).map(s=>s.replaceAll("-"," ")).join(" / ")||"overview"}</span></>} actions={!tenantAcademy?<NotificationBell role={role}/>:undefined}/><main className="workspaceContent">{children}</main>{role==="admin"&&!tenantAcademy&&<AdminRecordHistory/>}<div className="footer">{branding?.name||"Robotronix™ Learning Portal"} · Structured learning, visible progress, connected operations <TenantVendorAttribution/></div></div><ModeBadge /></div>
   }
   return <>
     <div className="shell experienceShell">
