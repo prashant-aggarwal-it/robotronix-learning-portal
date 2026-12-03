@@ -37,16 +37,23 @@ export async function taskSession(request:NextRequest):Promise<TaskSession|NextR
    if(organizations.length){
     const saved=request.cookies.get("robotronix_active_org")?.value;
     const selected=organizations.find(org=>org.id===saved)??(organizations.length===1?organizations[0]:null);
-    if(!selected)return taskError("Select an organization in the Education Suite first.",403);
-    const {modules}=await getAuthorizedModuleEntitlements(token,selected.id);
-    if(modules.tasks!==true)return taskError("My Tasks is not enabled for this organization.",403);
-    const {data:links,error:linkError}=await db.rpc("saas_resolve_module_links",{
-     p_actor_id:user.id,p_organization_id:selected.id
-    });
-    if(linkError||!links||typeof links!=="object")
-     return taskError("My Tasks organization access could not be verified.",503);
-    if(links.tasks?.status!=="ready"||!Array.isArray(links.tasks?.workspaces)||links.tasks.workspaces.length===0)
-     return taskError("My Tasks workspace is not available to this account.",403);
+    if(saved&&!selected)return taskError("Select an authorized organization in the Education Suite first.",403);
+    // Multi-organization members may legitimately work across linked Tasks teams.
+    // With no selected tenant, only allow account-level access if EVERY active
+    // SaaS membership has a verified Tasks entitlement and mapped workspace.
+    // An unavailable organization must never leak through this fallback.
+    const candidates=selected?[selected]:organizations;
+    for(const organization of candidates){
+     const {modules}=await getAuthorizedModuleEntitlements(token,organization.id);
+     if(modules.tasks!==true)return taskError("My Tasks is not enabled for this organization.",403);
+     const {data:links,error:linkError}=await db.rpc("saas_resolve_module_links",{
+      p_actor_id:user.id,p_organization_id:organization.id
+     });
+     if(linkError||!links||typeof links!=="object")
+      return taskError("My Tasks organization access could not be verified.",503);
+     if(links.tasks?.status!=="ready"||!Array.isArray(links.tasks?.workspaces)||links.tasks.workspaces.length===0)
+      return taskError("My Tasks workspace is not available to this account.",403);
+    }
    }
   }catch{return taskError("Organization permissions unavailable.",503);}
  }
