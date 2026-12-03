@@ -28,10 +28,10 @@ export function useAuthorizedProducts():readonly AuthorizedProduct[]{
      const product=x as Partial<AuthorizedProduct>;
      if(!["portal","crm","tasks"].includes(product.id||"")||typeof product.label!=="string"||typeof product.href!=="string")return false;
      // Accept only known relative module route shapes; never caller-supplied URLs.
-     return /^\\/(?:admin|trainer|parent|student|connect|tasks)$/.test(product.href)||
-      /^\\/[a-z0-9][a-z0-9-]*\\/(?:manage|trainer|family)$/.test(product.href)||
-      /^\\/connect\\?suiteTenant=[0-9a-f-]{36}$/.test(product.href)||
-      /^\\/tasks\\/connected\\?view=teams&suiteWorkspace=[0-9a-f-]{36}$/.test(product.href);
+     return new RegExp("^/(?:admin|trainer|parent|student|connect|tasks)$").test(product.href)||
+      new RegExp("^/[a-z0-9][a-z0-9-]*/(?:manage|trainer|family)$").test(product.href)||
+      new RegExp("^/connect\\?suiteTenant=[0-9a-f-]{36}$").test(product.href)||
+      new RegExp("^/tasks/connected\\?view=teams&suiteWorkspace=[0-9a-f-]{36}$").test(product.href);
     }) as AuthorizedProduct[];
     if(mounted&&generation===sequence)setProducts(verified);
    }catch{if(mounted&&generation===sequence)setProducts([]);}
