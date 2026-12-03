@@ -39,6 +39,7 @@ export default function ConnectPage(){
  const [accountEmail,setAccountEmail]=useState("");
  const [workspaces,setWorkspaces]=useState<ConnectWorkspace[]>([]);
  const [workspacesReady,setWorkspacesReady]=useState(false);
+ const [suiteScoped,setSuiteScoped]=useState(false);
  const [tenantId,setTenantId]=useState("");
  // Parent Suite styling must be gated by the CRM workspace actually selected.
  useEffect(()=>{
@@ -128,6 +129,7 @@ export default function ConnectPage(){
   const result=await connectFetch<{workspaces:ConnectWorkspace[]}>("/api/connect/workspaces");
   setWorkspaces(result.workspaces||[]);setWorkspacesReady(true);
   const requested=new URLSearchParams(window.location.search).get("suiteTenant");
+  setSuiteScoped(Boolean(requested&&result.workspaces.some(x=>x.tenant_id===requested)));
   // The requested tenant is a navigation hint, not authorization. Only actual CRM
   // workspaces returned by the authenticated CRM API may be selected.
   setTenantId(previous=>{
@@ -137,7 +139,7 @@ export default function ConnectPage(){
   });
  },[]);
  useEffect(()=>{
-  if(!signedIn){setWorkspaces([]);setTenantId("");setWorkspacesReady(false);return;}
+  if(!signedIn){setWorkspaces([]);setTenantId("");setSuiteScoped(false);setWorkspacesReady(false);return;}
   setWorkspacesReady(false);
   void loadWorkspaces().catch(e=>{setError(e instanceof Error?e.message:"Could not load your institutes.");setWorkspacesReady(true);});
  },[signedIn,loadWorkspaces]);
@@ -449,7 +451,7 @@ export default function ConnectPage(){
   onSignOut={()=>{setSignedIn(false);void getSupabaseBrowserClient()?.auth.signOut();}}/>;
  
   return <main className="cx-app">
-  <ConnectSidebar showMobileNav={showMobileNav} onToggleMobile={()=>setShowMobileNav(v=>!v)} canOpenPortal={canOpenPortal} tenantId={tenantId} tenantRole={tenant?.membership_role||"member"} workspaces={workspaces} accountEmail={accountEmail} section={section} visibleNavigation={visibleNavigation} onWorkspaceChange={value=>{setTenantId(value);setSelectedPerson(null);setSelectedOpportunity(null);setWorkflowContactId(null);}} onSectionChange={value=>{setSection(value);setSearch("");setSelectedPerson(null);setSelectedOpportunity(null);setWorkflowContactId(null);setShowMobileNav(false);}}/>
+  <ConnectSidebar suiteScoped={suiteScoped} showMobileNav={showMobileNav} onToggleMobile={()=>setShowMobileNav(v=>!v)} canOpenPortal={canOpenPortal} tenantId={tenantId} tenantRole={tenant?.membership_role||"member"} workspaces={workspaces} accountEmail={accountEmail} section={section} visibleNavigation={visibleNavigation} onWorkspaceChange={value=>{setTenantId(value);setSelectedPerson(null);setSelectedOpportunity(null);setWorkflowContactId(null);}} onSectionChange={value=>{setSection(value);setSearch("");setSelectedPerson(null);setSelectedOpportunity(null);setWorkflowContactId(null);setShowMobileNav(false);}}/>
   <div className="cx-main">
    <ConnectTopbar section={section} loading={loading} canOpenPortal={canOpenPortal} onRefresh={()=>setRefreshCount(v=>v+1)}/>
    <div className="cx-content">
