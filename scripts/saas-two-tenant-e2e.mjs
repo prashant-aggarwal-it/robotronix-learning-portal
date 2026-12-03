@@ -409,7 +409,7 @@ async function run(){
     window.localStorage.setItem(key,JSON.stringify(session));
    },{key:"sb-"+EXPECTED_REF+"-auth-token",session:multi.session});
    const page=await context.newPage();
-   await page.goto(base+"/suite",{waitUntil:"domcontentloaded"});
+   await page.goto(base+"/workspace",{waitUntil:"domcontentloaded"});
    const picker=page.getByRole("combobox",{name:"Active organization"});
    await picker.waitFor({timeout:25000});
    for(const [org,crm,workspace,label] of [
@@ -417,7 +417,7 @@ async function run(){
     [B,links.crmB,links.tasksB,"School B"]
    ]){
     await picker.selectOption(org);
-    await page.waitForFunction(expected=>document.body.innerText.includes("Active organization: "+expected),
+    await page.waitForFunction(expected=>document.body.innerText.includes("Welcome to "+expected),
      "Synthetic "+label,{timeout:25000});
     const crmLink=page.locator('a[href*="suiteTenant="]').first();
     await crmLink.waitFor({timeout:25000});
@@ -717,11 +717,11 @@ async function run(){
     window.localStorage.setItem(key,JSON.stringify(session));
    },{key:"sb-"+EXPECTED_REF+"-auth-token",session:multi.session});
    const page=await context.newPage();
-   await page.goto(base+"/suite",{waitUntil:"domcontentloaded"});
+   await page.goto(base+"/workspace",{waitUntil:"domcontentloaded"});
    const picker=page.getByRole("combobox",{name:"Active organization"});
    await picker.waitFor({timeout:30000});
    await picker.selectOption(B);
-   await page.waitForFunction(()=>document.body.innerText.includes("Active organization: Synthetic School B"),
+   await page.waitForFunction(()=>document.body.innerText.includes("Welcome to Synthetic School B"),
     null,{timeout:30000});
    await page.goto(base+"/admin/courses",{waitUntil:"domcontentloaded"});
    await page.getByRole("heading",{name:"Courses",exact:true}).waitFor({timeout:30000});
