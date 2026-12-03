@@ -31,7 +31,7 @@ export async function taskSession(request:NextRequest):Promise<TaskSession|NextR
  const deployment=resolveDeploymentConfig(process.env);
  if(!deployment.legacyDefault&&!user.email_confirmed_at)
   return taskError("Verify your account email before using My Tasks.",403);
- if(!deployment.legacyDefault&&deployment.mode==="combined"){
+ if(!deployment.legacyDefault&&deployment.mode==="combined"&&deployment.products.includes("portal")){
   try{
    const {organizations}=await getAuthorizedOrganizations(token);
    if(organizations.length){
