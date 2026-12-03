@@ -2,6 +2,7 @@ import {checkServerModule} from "@/lib/platform/server-access";
 import {NextRequest,NextResponse} from "next/server";
 import {createClient, type SupabaseClient} from "@supabase/supabase-js";
 import {resolveDeploymentConfig} from "@/lib/platform/deployment";
+import {getAuthorizedOrganizations,getAuthorizedModuleEntitlements} from "@/lib/server/saas/organization-context";
 
 export const noStore={"Cache-Control":"no-store"};
 export type TaskSession={db:SupabaseClient;userId:string;verifiedEmail:string|null};
@@ -30,6 +31,26 @@ export async function taskSession(request:NextRequest):Promise<TaskSession|NextR
  const deployment=resolveDeploymentConfig(process.env);
  if(!deployment.legacyDefault&&!user.email_confirmed_at)
   return taskError("Verify your account email before using My Tasks.",403);
+ if(!deployment.legacyDefault&&deployment.mode==="combined"){
+  try{
+   const {organizations}=await getAuthorizedOrganizations(token);
+   if(organizations.length){
+    const saved=request.cookies.get("robotronix_active_org")?.value;
+    const selected=organizations.find(org=>org.id===saved)??(organizations.length===1?organizations[0]:null);
+    if(!selected)return taskError("Select an organization in the Education Suite first.",403);
+    const {modules}=await getAuthorizedModuleEntitlements(token,selected.id);
+    if(modules.tasks!==true)return taskError("My Tasks is not enabled for this organization.",403);
+    const {data:links,error:linkError}=await db.rpc("saas_resolve_module_links",{
+     p_actor_id:user.id,p_organization_id:selected.id
+    });
+    if(linkError||!links||typeof links!=="object")
+     return taskError("My Tasks organization access could not be verified.",503);
+    if(links.tasks?.status!=="ready"||!Array.isArray(links.tasks?.workspaces)||links.tasks.workspaces.length===0)
+     return taskError("My Tasks workspace is not available to this account.",403);
+   }
+  }catch{return taskError("Organization permissions unavailable.",503);}
+ }
+
  let legacyPortalActive=false;
  if(deployment.legacyDefault){
   const {data:profile,error:profileError}=await db.from("profiles").select("active").eq("id",user.id).maybeSingle();
