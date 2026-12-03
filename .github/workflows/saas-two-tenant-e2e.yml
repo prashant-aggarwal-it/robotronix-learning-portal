@@ -9,6 +9,7 @@ on:
       - feature/education-suite-phase3g
       - feature/education-suite-phase4c
       - feature/education-suite-phase4d
+      - fix/platform-admin-customer-hub-audit
     paths:
       - scripts/saas-two-tenant-e2e.mjs
       - scripts/saas-phase3c-invitations-e2e.mjs
