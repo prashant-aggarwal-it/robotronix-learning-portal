@@ -554,7 +554,7 @@ async function run(){
     assert(await page.locator('a[href^="/admin"]').count()===0,
      label+" shared Student Directory has no global Admin links");
     await page.goto(base+"/"+selectedOrg.slug+"/manage/students/new",{waitUntil:"domcontentloaded"});
-    await page.getByRole("heading",{name:"Add student manually"}).waitFor({timeout:30000});
+    await page.getByRole("heading",{name:"Add student manually",level:1}).waitFor({timeout:30000});
     assert(await page.getByRole("button",{name:"Save student"}).isVisible(),
      label+" SaaS student creation reuses original full StudentForm");
     if(org===A){
