@@ -28,10 +28,11 @@ export async function connectSession(request:NextRequest):Promise<ConnectSession
   return connectFailure("Verify your account email before using Connect.",403);
  // For SaaS-linked CRM tenants, membership alone does not bypass a disabled
  // Suite subscription. Standalone CRM tenants remain unaffected.
- const match=request.nextUrl.pathname.match(/^\\/api\\/connect\\/workspaces\\/([0-9a-f-]{36})(?:\\/|$)/i);
- if(match){
+ const segments=request.nextUrl.pathname.split("/");
+ const tenantId=segments[1]==="api"&&segments[2]==="connect"&&segments[3]==="workspaces"&&uuid(segments[4])?segments[4]:null;
+ if(tenantId){
   const {data:allowed,error:gateError}=await admin.rpc("saas_connect_tenant_allowed_v1",{
-   p_actor_id:user.id,p_tenant_id:match[1]
+   p_actor_id:user.id,p_tenant_id:tenantId
   });
   if(gateError)return connectFailure("Workspace subscription verification unavailable.",503);
   if(allowed!==true)return connectFailure("This organization or module is unavailable.",403);
