@@ -23,6 +23,7 @@ function AcademyRecords(){
  const {academySlug}=useParams<{academySlug:string}>();
  const [orgId,setOrgId]=useState(""),[kind,setKind]=useState<Kind>("students");
  const [accessLoading,setAccessLoading]=useState(true);
+ const [verifiedSlug,setVerifiedSlug]=useState("");
  const [rows,setRows]=useState<Row[]>([]),[lookups,setLookups]=useState<Record<string,Row[]>>({});
  const [form,setForm]=useState<Record<string,string>>({}),[editing,setEditing]=useState("");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
@@ -36,7 +37,7 @@ function AcademyRecords(){
   if(!res.ok||!response?.ok)throw Error(response?.error||"Academy operation unavailable");
   return response.data as Row[];
  }
- useEffect(()=>{let live=true;(async()=>{try{
+ useEffect(()=>{let live=true;setAccessLoading(true);setOrgId("");setVerifiedSlug("");setRows([]);setLookups({});setError("");(async()=>{try{
   const client=getSupabaseBrowserClient();if(!client)throw Error("Authentication unavailable");
   const session=(await client.auth.getSession()).data.session;
   if(!session)throw Error("Sign in first");
@@ -49,7 +50,7 @@ function AcademyRecords(){
   const moduleResponse=await fetch("/api/platform/organization-modules?organizationId="+encodeURIComponent(org.id),{headers,cache:"no-store"});
   const enabled=await moduleResponse.json().catch(()=>null);
   if(!moduleResponse.ok||!enabled?.ok||enabled.modules?.academy!==true)throw Error("Academy subscription unavailable");
-  if(live)setOrgId(org.id);
+  if(live){setOrgId(org.id);setVerifiedSlug(academySlug);}
  }catch(e){if(live)setError(e instanceof Error?e.message:"Academy unavailable");}
  finally{if(live)setAccessLoading(false)}})();return()=>{live=false};},[academySlug]);
  useEffect(()=>{
@@ -102,7 +103,7 @@ function AcademyRecords(){
  });
  const paged=filtered.slice((page-1)*pageSize,page*pageSize);
  const toggleSort=(column:string)=>{if(sortKey===column)setSortDir(d=>d==="asc"?"desc":"asc");else{setSortKey(column);setSortDir("asc");}setPage(1)};
- if(accessLoading)return <main className="authPage"><div role="status" className="authCard">Verifying Academy permissions…</div></main>;
+ if(accessLoading||verifiedSlug!==academySlug)return <main className="authPage"><div role="status" className="authCard">Verifying Academy permissions…</div></main>;
  if(!orgId)return <main className="authPage"><div className="authCard" role="alert">{error||"Academy unavailable"} <Link href="/workspace">Return to Suite</Link></div></main>;
  return <AppShell role="admin" tenantAcademy={{slug:academySlug,activeKind:kind}}>
   <AdminPageHeader title="Academy records" description="Manage students, trainers, courses and enrollments with organization-specific permissions."/>
