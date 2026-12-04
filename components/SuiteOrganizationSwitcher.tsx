@@ -2,6 +2,8 @@
 import {useEffect,useState} from "react";
 import {getSupabaseBrowserClient,setAcademyBrowserOrganizationContext} from "@/lib/supabase/browser";
 
+import {enqueueOrganizationSelection} from "@/lib/platform/academy-access.mjs";
+
 type Organization={id:string;displayName:string;role:string;slug:string};
 type Discovery={ok:boolean;organizations:Organization[];selectedOrganizationId:string|null;requiresSelection:boolean};
 async function authorizedRequest(path:string,init:RequestInit={}){
@@ -35,8 +37,11 @@ export function SuiteOrganizationSwitcher(){
   if(busy||next===selected)return;
   setBusy(true);setError("");
   try{
-   await authorizedRequest("/api/platform/organizations",next?{method:"POST",body:JSON.stringify({organizationId:next})}:{method:"DELETE"});
-   setAcademyBrowserOrganizationContext(next||null);
+   await enqueueOrganizationSelection(async()=>{
+    const result=await authorizedRequest("/api/platform/organizations",next?{method:"POST",body:JSON.stringify({organizationId:next})}:{method:"DELETE"});
+    if(result.selectedOrganizationId!==(next||null))throw Error("Organization selection unavailable");
+    setAcademyBrowserOrganizationContext(next||null);
+   });
    // Clear previously rendered tenant identity before the new organization is resolved.
    window.dispatchEvent(new Event("robotronix:organization-changed"));
    // Never reload an old CRM tenant URL or Tasks workspace URL after changing

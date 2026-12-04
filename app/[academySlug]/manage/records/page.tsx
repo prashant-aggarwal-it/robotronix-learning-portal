@@ -10,7 +10,7 @@ import {SortableTh} from "@/components/admin/SortableTh";
 import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
 type Kind="students"|"trainers"|"courses"|"enrollments";
 type Row={id:string;full_name?:string;grade?:string;school?:string;title?:string;slug?:string;code?:string;status?:string;record_status?:string;designation?:string;student_id?:string;course_id?:string;trainer_id?:string};
-type Org={id:string;slug:string;role:string;modules:string[]};
+import {useTenantAcademyAccess} from "@/lib/platform/use-tenant-academy-access";
 const kinds:Kind[]=["students","trainers","courses","enrollments"];
 const fields:Record<Kind,string[]>={
  students:["full_name","grade","school"],trainers:["full_name"],
@@ -20,11 +20,16 @@ const fields:Record<Kind,string[]>={
 const label=(name:string)=>name.replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase());
 function AcademyRecords(){
  const searchParams=useSearchParams();
- const router=useRouter();
  const {academySlug}=useParams<{academySlug:string}>();
- const [orgId,setOrgId]=useState(""),[kind,setKind]=useState<Kind>("students");
- const [accessLoading,setAccessLoading]=useState(true);
- const [verifiedSlug,setVerifiedSlug]=useState("");
+ const {access,loading,error}=useTenantAcademyAccess(academySlug);
+ const requested=searchParams.get("kind");
+ const kind:Kind=requested&&kinds.includes(requested as Kind)?requested as Kind:"students";
+ if(loading)return <main className="authPage"><div role="status" className="authCard">Verifying Academy permissions…</div></main>;
+ if(!access)return <main className="authPage"><div className="authCard" role="alert">{error||"Academy unavailable"} <Link href="/workspace">Return to Suite</Link></div></main>;
+ return <AuthorizedRecords key={access.organizationId+":"+kind} academySlug={academySlug} orgId={access.organizationId} kind={kind}/>;
+}
+function AuthorizedRecords({academySlug,orgId,kind}:{academySlug:string;orgId:string;kind:Kind}){
+ const router=useRouter();
  const [rows,setRows]=useState<Row[]>([]),[lookups,setLookups]=useState<Record<string,Row[]>>({});
  const [form,setForm]=useState<Record<string,string>>({}),[editing,setEditing]=useState("");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
@@ -38,32 +43,12 @@ function AcademyRecords(){
   if(!res.ok||!response?.ok)throw Error(response?.error||"Academy operation unavailable");
   return response.data as Row[];
  }
- useEffect(()=>{let live=true;setAccessLoading(true);setOrgId("");setVerifiedSlug("");setRows([]);setLookups({});setError("");(async()=>{try{
-  const client=getSupabaseBrowserClient();if(!client)throw Error("Authentication unavailable");
-  const session=(await client.auth.getSession()).data.session;
-  if(!session)throw Error("Sign in first");
-  const headers={Authorization:"Bearer "+session.access_token};
-  const orgResponse=await fetch("/api/platform/organizations",{headers,cache:"no-store"});
-  const memberships=await orgResponse.json().catch(()=>null);
-  if(!orgResponse.ok||!memberships?.ok)throw Error("Unable to verify organization membership");
-  const org=(memberships.organizations as Org[]).find(x=>x.slug===academySlug&&["owner","admin"].includes(x.role));
-  if(!org)throw Error("Academy administrator access required");
-  const moduleResponse=await fetch("/api/platform/organization-modules?organizationId="+encodeURIComponent(org.id),{headers,cache:"no-store"});
-  const enabled=await moduleResponse.json().catch(()=>null);
-  if(!moduleResponse.ok||!enabled?.ok||enabled.modules?.academy!==true)throw Error("Academy subscription unavailable");
-  if(live){setOrgId(org.id);setVerifiedSlug(academySlug);}
- }catch(e){if(live)setError(e instanceof Error?e.message:"Academy unavailable");}
- finally{if(live)setAccessLoading(false)}})();return()=>{live=false};},[academySlug]);
- useEffect(()=>{
-  const requested=searchParams.get("kind");
-  if(requested&&kinds.includes(requested as Kind))setKind(requested as Kind);
- },[searchParams]);
  // Backward-compatible legacy SaaS records link: never render a second Students CRUD UI.
  useEffect(()=>{
   if(orgId&&kind==="students")router.replace("/"+academySlug+"/manage/students");
  },[orgId,kind,academySlug,router]);
  async function refresh(which:Kind=kind,id:string=orgId){
-  if(!id)return;
+  if(!id||which==="students")return;
   try{const data=await authorizedFetch("/api/platform/academy-records?organizationId="+encodeURIComponent(id)+"&kind="+which);
    setRows(Array.isArray(data)?data:[]);
    if(which==="enrollments"){
@@ -115,8 +100,6 @@ function AcademyRecords(){
  });
  const paged=filtered.slice((page-1)*pageSize,page*pageSize);
  const toggleSort=(column:string)=>{if(sortKey===column)setSortDir(d=>d==="asc"?"desc":"asc");else{setSortKey(column);setSortDir("asc");}setPage(1)};
- if(accessLoading||verifiedSlug!==academySlug)return <main className="authPage"><div role="status" className="authCard">Verifying Academy permissions…</div></main>;
- if(!orgId)return <main className="authPage"><div className="authCard" role="alert">{error||"Academy unavailable"} <Link href="/workspace">Return to Suite</Link></div></main>;
  if(kind==="students")return <main className="authPage"><div className="authCard" role="status">Opening shared Student Directory…</div></main>;
  return <AppShell role="admin" tenantAcademy={{slug:academySlug,activeKind:kind}}>
   <AdminPageHeader title="Academy records" description="Manage students, trainers, courses and enrollments with organization-specific permissions."/>

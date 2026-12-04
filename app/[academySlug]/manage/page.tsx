@@ -2,46 +2,31 @@
 import Link from "next/link";
 import {useParams} from "next/navigation";
 import {useEffect,useState} from "react";
-import {getSupabaseBrowserClient,setAcademyBrowserOrganizationContext} from "@/lib/supabase/browser";
+import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
 import {AppShell} from "@/components/AppShell";
 import {AdminPageHeader} from "@/components/admin/AdminPageHeader";
 import {KpiCard} from "@/components/admin/KpiCard";
 import {MiniBars} from "@/components/admin/MiniBars";
 type Overview={organizationId:string;name:string;slug:string;students:number;trainers:number;courses:number;enrollments:number};
-type Org={id:string;slug:string;role:string;modules:string[]};
+import {useTenantAcademyAccess} from "@/lib/platform/use-tenant-academy-access";
 const recordKinds=["students","trainers","courses","enrollments"] as const;
 /** The original Academy shell and KPI components, backed ONLY by a live
  * organization-scoped and subscription-guarded overview. The original /admin
  * repositories must not be used for new SaaS customers until certified. */
 export default function AcademyManagement(){
  const {academySlug}=useParams<{academySlug:string}>();
+ const {access,loading,error:accessError}=useTenantAcademyAccess(academySlug);
  const [info,setInfo]=useState<Overview|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(true);
- useEffect(()=>{let live=true;setBusy(true);setInfo(null);setError("");(async()=>{try{
-  const client=getSupabaseBrowserClient();if(!client)throw Error("Authentication unavailable");
-  const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Sign in first");
-  const response=await fetch("/api/platform/organizations",{
-   headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"
-  });
-  const membership=await response.json().catch(()=>null);
-  if(!response.ok||!membership?.ok)throw Error("Unable to verify organization membership");
-  const org=(membership.organizations as Org[]).find(x=>x.slug===academySlug&&["owner","admin"].includes(x.role));
-  if(!org)throw Error("Academy administrator access is not assigned to this account");
-  const entitlementResponse=await fetch("/api/platform/organization-modules?organizationId="+encodeURIComponent(org.id),{
-   headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"
-  });
-  const entitlement=await entitlementResponse.json().catch(()=>null);
-  if(!entitlementResponse.ok||!entitlement?.ok||entitlement.modules?.academy!==true)
-   throw Error("Academy subscription or access is unavailable");
-  const selection=await fetch("/api/platform/organizations",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+session.access_token},
-   body:JSON.stringify({organizationId:org.id}),cache:"no-store"});
-  if(!selection.ok)throw Error("Unable to select this organization");
-  setAcademyBrowserOrganizationContext(org.id);
-  // The RPC independently verifies membership and live subscription.
-  const {data,error}=await client.rpc("saas_admin_academy_overview",{p_organization_id:org.id});
-  if(error)throw Error("Academy overview unavailable for this organization");
-  if(live)setInfo(data as Overview);
- }catch(e){if(live)setError(e instanceof Error?e.message:"Unable to open Academy");}
- finally{if(live)setBusy(false);}})();return()=>{live=false};},[academySlug]);
+ useEffect(()=>{let live=true;setBusy(true);setInfo(null);setError("");if(!access)return()=>{live=false};
+  (async()=>{try{
+   const client=getSupabaseBrowserClient();if(!client)throw Error("Authentication unavailable");
+   const {data,error}=await client.rpc("saas_admin_academy_overview",{p_organization_id:access.organizationId});
+   if(error||!data||data.organizationId!==access.organizationId||data.slug!==access.slug)throw Error("Academy overview unavailable for this organization");
+   if(live)setInfo(data as Overview);
+  }catch(e){if(live)setError(e instanceof Error?e.message:"Unable to open Academy");}
+  finally{if(live)setBusy(false);}})();return()=>{live=false};},[access]);
+ if(loading)return <main className="authPage"><div className="authCard" role="status">Verifying Academy access…</div></main>;
+ if(!access)return <main className="authPage"><section className="authCard" role="alert"><h1>Academy access unavailable</h1><p>{accessError||"Organization access is not enabled."}</p><Link href="/workspace">Return to Education Suite</Link></section></main>;
  if(busy||(info&&info.slug!==academySlug))return <main className="authPage"><div className="authCard" role="status">Verifying Academy access…</div></main>;
  if(error||!info)return <main className="authPage"><section className="authCard" role="alert"><h1>Academy access unavailable</h1><p>{error||"Organization access is not enabled."}</p><Link href="/workspace">Return to Education Suite</Link></section></main>;
  const base="/"+academySlug+"/manage";
