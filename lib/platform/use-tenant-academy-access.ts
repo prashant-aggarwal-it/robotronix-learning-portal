@@ -1,10 +1,10 @@
 "use client";
-import {useEffect,useState} from "react";
+import {createContext,useContext,useEffect,useState} from "react";
 import {getSupabaseBrowserClient,setAcademyBrowserOrganizationContext} from "@/lib/supabase/browser";
 import {enqueueOrganizationSelection,resolveAcademyAccess,type AcademyAccess} from "./academy-access.mjs";
 type State={slug:string;access:AcademyAccess|null;loading:boolean;error:string};
 /** Mount tenant content only after verified access. Never grants global Admin. */
-export function useTenantAcademyAccess(slug:string){
+export function useResolveTenantAcademyAccess(slug:string){
  const [state,setState]=useState<State>({slug,access:null,loading:true,error:""});
  useEffect(()=>{
   let live=true;
@@ -25,5 +25,13 @@ export function useTenantAcademyAccess(slug:string){
   return()=>{live=false};
  },[slug]);
  // A new route must never render the previous organization's verified state.
+ return state.slug===slug?state:{slug,access:null,loading:true,error:""};
+}
+
+// Only the Academy layout resolves access; route adapters consume the result.
+export const TenantAcademyAccessContext=createContext<State|null>(null);
+export function useTenantAcademyAccess(slug:string):State{
+ const state=useContext(TenantAcademyAccessContext);
+ if(!state)return {slug,access:null,loading:false,error:"Academy authorization boundary required"};
  return state.slug===slug?state:{slug,access:null,loading:true,error:""};
 }

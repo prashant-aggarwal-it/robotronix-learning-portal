@@ -39,6 +39,8 @@ on:
       - lib/server/tasks/auth.ts
       - lib/server/connect-auth.ts
       - components/RoleGuard.tsx
+      - components/TenantAcademyRouteBoundary.tsx
+      - app/admin/layout.tsx
       - components/AppShell.tsx
       - components/admin/StudentForm.tsx
       - features/academy/students/**

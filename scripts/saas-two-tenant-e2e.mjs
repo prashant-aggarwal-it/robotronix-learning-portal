@@ -578,6 +578,34 @@ async function run(){
     await page.goto(base+"/workspace",{waitUntil:"domcontentloaded"});
     await page.getByRole("combobox",{name:"Active organization"}).waitFor({timeout:30000});
    }
+   // Phase 1C: direct URL authorization before protected page effects mount.
+   const orgDiscovery=await request(multi,"GET","/api/platform/organizations");
+   const schoolA=orgDiscovery.body?.organizations?.find(row=>row.id===A);
+   const schoolB=orgDiscovery.body?.organizations?.find(row=>row.id===B);
+   if(!schoolA?.slug||!schoolB?.slug)throw Error("Phase 1C school slugs unavailable");
+   for(const [actor,slug,label] of [[a,schoolB.slug,"Foreign owner"],[trainerActor,schoolA.slug,"Trainer"]]){
+    const deniedContext=await browser.newContext();
+    try{
+     await deniedContext.addInitScript(({key,session})=>window.localStorage.setItem(key,JSON.stringify(session)),
+      {key:"sb-"+EXPECTED_REF+"-auth-token",session:actor.session});
+     const deniedPage=await deniedContext.newPage();
+     const protectedRequests=[];
+     deniedPage.on("request",req=>{
+      if(/\/api\/platform\/academy-(students|records)|\/api\/academy\/email-|\/rest\/v1\/rpc\/saas_admin_academy_overview/.test(req.url()))protectedRequests.push(req.url());
+     });
+     for(const suffix of ["","/students","/students/new","/students/"+richId,"/records?kind=trainers","/email","/email/notifications"]){
+      await deniedPage.goto(base+"/"+slug+"/manage"+suffix,{waitUntil:"domcontentloaded"});
+      await deniedPage.getByRole("heading",{name:"Academy access unavailable",exact:true}).waitFor({timeout:30000});
+      assert(await deniedPage.locator(".workspaceSidebar").count()===0,label+" cannot mount protected management route "+suffix);
+     }
+     assert(protectedRequests.length===0,label+" denied routes do not initiate protected feature requests");
+     if(actor===trainerActor){
+      await deniedPage.goto(base+"/admin/students",{waitUntil:"domcontentloaded"});
+      await deniedPage.waitForURL(url=>!url.pathname.startsWith("/admin"),{timeout:30000});
+      assert(await deniedPage.locator(".workspaceSidebar").count()===0||!await deniedPage.getByRole("heading",{name:"Students",exact:true}).count(),"Trainer cannot mount global Admin Student Directory");
+     }
+    }finally{await deniedContext.close();}
+   }
    await page.setViewportSize({width:390,height:844});
    assert(await page.getByRole("combobox",{name:"Active organization"}).isVisible(),
     "Mobile organization switcher remains keyboard-accessible and visible");
