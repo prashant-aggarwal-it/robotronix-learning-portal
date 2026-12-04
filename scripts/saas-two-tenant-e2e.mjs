@@ -593,7 +593,7 @@ async function run(){
      deniedPage.on("request",req=>{
       if(/\/api\/platform\/academy-(students|records)|\/api\/academy\/email-|\/rest\/v1\/rpc\/saas_admin_academy_overview/.test(req.url()))protectedRequests.push(req.url());
      });
-     for(const suffix of ["","/students","/students/new","/students/"+richId,"/records?kind=trainers","/email","/email/notifications"]){
+     for(const suffix of ["","/students","/students/new","/students/"+richId,"/records?kind=trainers","/trainers","/email","/email/notifications"]){
       await deniedPage.goto(base+"/"+slug+"/manage"+suffix,{waitUntil:"domcontentloaded"});
       await deniedPage.getByRole("heading",{name:"Academy access unavailable",exact:true}).waitFor({timeout:30000});
       assert(await deniedPage.locator(".workspaceSidebar").count()===0,label+" cannot mount protected management route "+suffix);
@@ -885,6 +885,38 @@ async function run(){
  assert(r.status===200&&r.body?.data?.length===3&&r.body.data.some(x=>x.id===ca)&&adoptedCourseIds.every(id=>r.body.data.some(x=>x.id===id))&&!r.body.data.some(x=>x.id===cb),"Organization-scoped course listing includes owned adopted course but excludes foreign courses");
  const ui=await fetch(base+"/saas/academy");
  assert(ui.status===200,"Academy workspace page serves successfully");
+ // Phase 1D: reuse original repository reads as an invited owner without a global Admin role.
+ {
+  const {chromium}=await import("@playwright/test");
+  const browser=await chromium.launch({headless:true});
+  const {error:demoteError}=await admin.from("profiles").update({role:"parent"}).eq("id",multi.id);
+  if(demoteError)throw Error("Phase 1D synthetic non-global profile setup failed");
+  try{
+   const context=await browser.newContext({viewport:{width:1280,height:850}});
+   try{
+    await context.addInitScript(({key,session})=>window.localStorage.setItem(key,JSON.stringify(session)),
+     {key:"sb-"+EXPECTED_REF+"-auth-token",session:multi.session});
+    const page=await context.newPage();
+    const discovery=await request(multi,"GET","/api/platform/organizations");
+    for(const [org,own,foreign,student,foreignStudent] of [[A,"SaaS E2E Trainer A","SaaS E2E Trainer B","SaaS E2E Student A","SaaS E2E Student B"],[B,"SaaS E2E Trainer B","SaaS E2E Trainer A","SaaS E2E Student B","SaaS E2E Student A"]]){
+     const school=discovery.body?.organizations?.find(x=>x.id===org);
+     if(!school?.slug)throw Error("Phase 1D synthetic org unavailable");
+     await page.goto(base+"/"+school.slug+"/manage/trainers",{waitUntil:"domcontentloaded"});
+     await page.getByRole("heading",{name:"Trainers",exact:true}).waitFor({timeout:30000});
+     await page.getByRole("cell",{name:own,exact:false}).first().waitFor({timeout:30000});
+     assert(await page.getByRole("cell",{name:foreign,exact:false}).count()===0,"Original Trainer Directory pilot excludes foreign trainer");
+     assert(await page.locator('a[href^="/admin"]').count()===0,"Read-only Trainer pilot exposes no global Admin links");
+     await page.goto(base+"/"+school.slug+"/manage/students",{waitUntil:"domcontentloaded"});
+     await page.getByText(student,{exact:true}).first().waitFor({timeout:30000});
+     assert(await page.getByText(foreignStudent,{exact:true}).count()===0,"Original student repository excludes foreign student");
+    }
+   }finally{await context.close();}
+  }finally{
+   await browser.close();
+   const {error}=await admin.from("profiles").update({role:"admin"}).eq("id",multi.id);
+   if(error)throw Error("Phase 1D synthetic profile restoration failed");
+  }
+ }
  // Exercise actual legacy Admin pages with a real authorized profile and organization context.
  {
   const {chromium}=await import("@playwright/test");

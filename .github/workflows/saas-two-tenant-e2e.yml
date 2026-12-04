@@ -33,6 +33,10 @@ on:
       - app/api/platform/**
       - app/api/platform-admin/**
       - lib/platform/auth-routing.ts
+      - lib/platform/academy-repository-reads.ts
+      - lib/repository.ts
+      - features/academy/trainers/**
+      - app/admin/trainers/**
       - lib/platform/academy-access.mjs
       - lib/platform/academy-access.d.mts
       - lib/platform/use-tenant-academy-access.ts

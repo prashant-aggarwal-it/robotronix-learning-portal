@@ -1,10 +1,10 @@
 "use client";
 import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
+import {loadAcademyDirectoryReads} from "@/lib/platform/academy-repository-reads";
 import {guardiansFromRecord} from "@/lib/guardians";
 import type {StudentAdminRecord,EnrollmentAdminRecord,CourseAdminRecord,TrainerAdminRecord,CohortAdminRecord} from "@/lib/types";
 
 type RawStudent=Record<string,unknown>&{guardian?:Record<string,unknown>|null};
-type RawAssociated={id:string;[key:string]:unknown};
 type ApiResponse<T>={ok:boolean;data:T;error?:string};
 export type StudentDirectoryRecords={
  students:StudentAdminRecord[];courses:CourseAdminRecord[];trainers:TrainerAdminRecord[];
@@ -96,27 +96,8 @@ export async function deleteTenantStudent(organizationId:string,id:string){
   return{ok:true as const};
  }catch(e){return{ok:false as const,error:e instanceof Error?e.message:"Unable to delete student"};}
 }
-async function listAssociated(organizationId:string,kind:"courses"|"trainers"|"enrollments"):Promise<RawAssociated[]>{
- return authed<RawAssociated[]>("/api/platform/academy/"+kind+"?organizationId="+encodeURIComponent(organizationId));
-}
-/** Relationship lookups are scope-verified by their existing Academy services.
- * Progress/attendance and cohort enrichment will remain unavailable until
- * those original feature services have been tenant-certified in later batches.
- */
+/** Use the original repository read functions and calculations under pinned RLS scope.
+ * Student writes and detail access retain the verified Batch 3 service. */
 export async function loadTenantStudentDirectory(organizationId:string):Promise<StudentDirectoryRecords>{
- const [students,courseRows,trainerRows,enrollmentRows]=await Promise.all([
-  listTenantStudents(organizationId),listAssociated(organizationId,"courses"),
-  listAssociated(organizationId,"trainers"),listAssociated(organizationId,"enrollments")
- ]);
- const courses=courseRows.map(r=>({
-  id:r.id,title:value(r,"title"),shortTitle:value(r,"title"),publicName:value(r,"title"),code:value(r,"code")
- } as CourseAdminRecord));
- const trainers=trainerRows.map(r=>({id:r.id,fullName:value(r,"full_name")} as TrainerAdminRecord));
- const enrollments=enrollmentRows.map(r=>({
-  id:r.id,studentId:value(r,"student_id"),courseId:value(r,"course_id"),
-  trainerId:value(r,"trainer_id"),status:(value(r,"status")||"active") as EnrollmentAdminRecord["status"],
-  startedAt:"",enrollmentType:"one_to_one",scheduleTimezone:"Asia/Kolkata",scheduleRules:[],sessionsCompleted:0,
-  progressPercent:0
- } as EnrollmentAdminRecord));
- return{students,courses,trainers,enrollments,cohorts:[]};
+ return loadAcademyDirectoryReads(organizationId,true);
 }

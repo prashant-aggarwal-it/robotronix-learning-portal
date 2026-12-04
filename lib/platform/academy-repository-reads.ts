@@ -1,0 +1,32 @@
+"use client";
+import {createClient} from "@supabase/supabase-js";
+import {getSupabaseBrowserClient,getAcademyBrowserOrganizationContext} from "@/lib/supabase/browser";
+import {listAdminStudents,listAdminCourses,listAdminTrainers,listAdminEnrollments,listAdminCohorts} from "@/lib/repository";
+
+/** Explicit request-local tenant scope, using the ordinary authenticated token.
+ * No service key, global role change or parallel data model. RLS authorizes every row.
+ * Do not use this client for mutations or authentication operations. */
+async function scopedReads(organizationId:string){
+ const browser=getSupabaseBrowserClient();
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+ if(!browser||!url||!key||getAcademyBrowserOrganizationContext()!==organizationId)throw Error("Verified Academy organization required");
+ const {data:{session},error}=await browser.auth.getSession();
+ if(error||!session)throw Error("Sign in first");
+ const token=session.access_token,userId=session.user.id;
+ const assertCurrent=async()=>{
+  const current=(await browser.auth.getSession()).data.session;
+  if(!current||current.user.id!==userId||getAcademyBrowserOrganizationContext()!==organizationId)throw Error("Academy organization or session changed");
+ };
+ await assertCurrent();
+ const client=createClient(url,key,{accessToken:async()=>token,global:{headers:{"x-organization-id":organizationId}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+ return {client,assertCurrent};
+}
+export async function loadAcademyDirectoryReads(organizationId:string,includeStudents:boolean){
+ const {client,assertCurrent}=await scopedReads(organizationId);
+ const [students,courses,trainers,enrollments,cohorts]=await Promise.all([
+  includeStudents?listAdminStudents(client):Promise.resolve([]),
+  listAdminCourses(client),listAdminTrainers(client),listAdminEnrollments(client),listAdminCohorts(client)
+ ]);
+ await assertCurrent();
+ return {students,courses,trainers,enrollments,cohorts};
+}
