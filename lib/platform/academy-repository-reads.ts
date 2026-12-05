@@ -1,7 +1,7 @@
 "use client";
 import {createClient} from "@supabase/supabase-js";
 import {getSupabaseBrowserClient,getAcademyBrowserOrganizationContext} from "@/lib/supabase/browser";
-import {listAdminStudents,listAdminCourses,listAdminTrainers,listAdminEnrollments,listAdminCohorts} from "@/lib/repository";
+import {listAdminStudents,listAdminCourses,listAdminTrainers,listAdminEnrollments,listAdminCohorts,listScheduleEvents} from "@/lib/repository";
 
 /** Explicit request-local tenant scope, using the ordinary authenticated token.
  * No service key, global role change or parallel data model. RLS authorizes every row.
@@ -29,4 +29,14 @@ export async function loadAcademyDirectoryReads(organizationId:string,includeStu
  ]);
  await assertCurrent();
  return {students,courses,trainers,enrollments,cohorts};
+}
+
+/** Reuse certified read functions only. Onboarding and progress dependencies are not yet certified. */
+export async function loadAcademyDashboardReads(organizationId:string){
+ const {client,assertCurrent}=await scopedReads(organizationId);
+ const [students,trainers,courses,enrollments,events]=await Promise.all([
+  listAdminStudents(client),listAdminTrainers(client),listAdminCourses(client),listAdminEnrollments(client),listScheduleEvents(undefined,true,client)
+ ]);
+ await assertCurrent();
+ return {students,trainers,courses,enrollments,events};
 }

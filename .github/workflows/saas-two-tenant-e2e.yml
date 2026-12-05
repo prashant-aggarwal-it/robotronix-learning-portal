@@ -39,6 +39,8 @@ on:
       - lib/platform/academy-repository-reads.ts
       - lib/repository.ts
       - features/academy/trainers/**
+      - features/academy/AcademyDashboard.tsx
+      - app/admin/page.tsx
       - app/admin/trainers/**
       - lib/platform/academy-access.mjs
       - lib/platform/academy-access.d.mts

@@ -908,6 +908,16 @@ async function run(){
     for(const [org,own,foreign,student,foreignStudent] of [[A,"SaaS E2E Trainer A","SaaS E2E Trainer B","SaaS E2E Student A","SaaS E2E Student B"],[B,"SaaS E2E Trainer B","SaaS E2E Trainer A","SaaS E2E Student B","SaaS E2E Student A"]]){
      const school=discovery.body?.organizations?.find(x=>x.id===org);
      if(!school?.slug)throw Error("Phase 1D synthetic org unavailable");
+     await page.goto(base+"/"+school.slug+"/manage",{waitUntil:"domcontentloaded"});
+     await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor({timeout:30000});
+     await page.getByRole("region",{name:"Key operational metrics"}).waitFor({timeout:30000});
+     assert(await page.getByRole("heading",{name:"Today's classes",exact:true}).isVisible(),"Tenant reuses original operations dashboard");
+     assert(await page.getByRole("heading",{name:"What needs your attention",exact:true}).isVisible(),"Original attention panel retained");
+     const ownEnrollments=await request(multi,"GET","/api/platform/academy/enrollments?organizationId="+org);
+     if(ownEnrollments.status!==200||!Array.isArray(ownEnrollments.body?.data))throw Error("Dashboard expected enrollment records unavailable");
+     const activeDashboardEnrollments=ownEnrollments.body.data.filter(x=>x.status==="active");
+     assert(await page.getByRole("link",{name:"View "+activeDashboardEnrollments.length+" active enrollments",exact:true}).count()===1,"Dashboard active enrollment count matches scoped records");
+     assert(await page.locator('a[href^="/admin"]').count()===0,"Shared dashboard exposes no global Admin links");
      await page.goto(base+"/"+school.slug+"/manage/trainers",{waitUntil:"domcontentloaded"});
      await page.getByRole("heading",{name:"Trainers",exact:true}).waitFor({timeout:30000});
      await page.getByRole("cell",{name:own,exact:false}).first().waitFor({timeout:30000});
