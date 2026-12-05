@@ -28,5 +28,5 @@ export function CourseDetails({id,tenant}:{id:string;tenant?:{slug:string;organi
    <div className="panel"><div className="panelHeader"><div><h2>Trainer coverage</h2></div><Link href={base+"/trainers"} className="button ghost">Manage trainers</Link></div><div className="miniList separatedMiniList">{permittedTrainers.length?permittedTrainers.map(t=><div key={t.id}><span>{t.fullName}</span><b>{active.filter(e=>e.trainerId===t.id).length} active learners</b></div>):<div className="emptyState compact">No approved trainers yet.</div>}</div></div>
   </section>
   </>}{tab==="setup"&&<section className="panel formPanel"><CourseForm record={record} readOnly={Boolean(tenant)}/></section>}
- </AppShell></RoleGuard>
+ </>);
 }
