@@ -3,6 +3,7 @@
 import {createClient} from "@supabase/supabase-js";
 import {randomBytes,randomUUID} from "node:crypto";
 import {spawn} from "node:child_process";
+import {readAcademyWorkbook} from "./academy-workbook-assertions.mjs";
 
 const EXPECTED_REF="uzzuquxeeqonxeqcuohh";
 const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -125,6 +126,42 @@ async function run(){
  if(adopted.error||!adopted.data)throw new Error("Tenant-owned course adoption failed: "+(adopted.error?.message||"no course id"));
  adoptedCourseIds.push(adopted.data);
  await startServer();
+ // Use the actual authenticated PostgREST path, not only the protected server RPC.
+ // This synthetic record belongs to School B and is cleaned by the DEV fixture.
+ const earlyB=await request(b,"POST","/api/platform/academy/students",{organizationId:B,full_name:"SaaS E2E Student B"});
+ if(earlyB.status!==201||!earlyB.body?.data?.id)throw Error("DEV expiry probe fixture creation failed");
+ const earlyBStudentId=earlyB.body.data.id;
+ const earlyBTrainer=await request(b,"POST","/api/platform/academy/trainers",{
+  organizationId:B,full_name:"SaaS E2E Trainer B Subscription"
+ });
+ if(earlyBTrainer.status!==201||!earlyBTrainer.body?.data?.id)
+  throw Error("DEV expiry trainer fixture creation failed");
+ const earlyBCourse=await request(b,"POST","/api/platform/academy/courses",{
+  organizationId:B,title:"SaaS E2E Course B Subscription",
+  slug:name+"-subscription-course-b",code:("SAAS-E2E-SUB-"+name.slice(-10)).toUpperCase(),
+  grade_from:5,grade_to:8,total_sessions:8,category:"Robotics"
+ });
+ if(earlyBCourse.status!==201||!earlyBCourse.body?.data?.id)
+  throw Error("DEV expiry course fixture creation failed: "+String(earlyBCourse.body?.error||earlyBCourse.status));
+ const expiryProbeClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},
+  global:{headers:{authorization:"Bearer "+b.token,"x-organization-id":B}}});
+ const expiryProbes=[
+  ["students",earlyBStudentId],
+  ["trainers",earlyBTrainer.body.data.id],
+  ["courses",earlyBCourse.body.data.id]
+ ];
+ const directResource=(kind,id)=>expiryProbeClient.from(kind).select("id").eq("id",id);
+ const directBStudent=async()=>directResource("students",earlyBStudentId);
+ const beforeExpiry=await directBStudent();
+ assert(!beforeExpiry.error&&beforeExpiry.data?.length===1,
+  "Active subscription permits owner's own organization record via direct Supabase REST"+
+  " (error="+String(beforeExpiry.error?.code||"none")+
+  ", count="+String(beforeExpiry.data?.length??"null")+")");
+ for(const [kind,id] of expiryProbes.slice(1)){
+  const {data,error}=await directResource(kind,id);
+  assert(!error&&data?.length===1,
+   "Active subscription permits own "+kind+" through direct Supabase REST");
+ }
  // Phase 4D: authenticated synthetic subscription expiry and restoration.
  // The DEV-only RPC is service-only, checks the synthetic org slug and qa_trial plan,
  // and restores the original interval even after an assertion error.
@@ -142,6 +179,20 @@ async function run(){
   assert(rpcError?.code==="42501","Expired subscription blocks direct privileged Academy CRUD RPC");
   const expiredApi=await request(b,"GET","/api/platform/academy/students?organizationId="+B);
   assert(expiredApi.status===403,"Expired subscription blocks authenticated Academy HTTP API");
+  const expiredProfileApi=await request(b,"GET","/api/platform/academy-students?organizationId="+B);
+  assert(expiredProfileApi.status===403,"Expired subscription blocks full Student Directory API");
+  const directExpired=await directBStudent();
+  assert(!directExpired.error&&directExpired.data?.length===0,
+   "Expired subscription denies own organization record via direct Supabase REST");
+  for(const [kind,id] of expiryProbes.slice(1)){
+   const {data,error}=await directResource(kind,id);
+   assert(!error&&data?.length===0,
+    "Expired subscription denies direct Supabase REST read of "+kind);
+  }
+  const expiredWrite=await expiryProbeClient.from("students")
+   .update({grade:"8"}).eq("id",earlyBStudentId).select("id");
+  assert(!expiredWrite.error&&expiredWrite.data?.length===0,
+   "Expired subscription denies direct Supabase REST update of own Academy student");
   const otherApi=await request(a,"GET","/api/platform/academy/students?organizationId="+A);
   assert(otherApi.status===200,"Expiry of School B does not disable active School A");
  }finally{
@@ -153,6 +204,58 @@ async function run(){
  }
  const restoredApi=await request(b,"GET","/api/platform/academy/students?organizationId="+B);
  assert(restoredApi.status===200,"Restored subscription re-enables authorized Academy access");
+ const afterRestore=await directBStudent();
+ assert(!afterRestore.error&&afterRestore.data?.length===1,
+  "Restored subscription permits legitimate direct Supabase REST Academy reads");
+ for(const [kind,id] of expiryProbes.slice(1)){
+  const {data,error}=await directResource(kind,id);
+  assert(!error&&data?.length===1,
+   "Restored subscription permits authorized "+kind+" via Supabase REST");
+ }
+ const restoredWrite=await expiryProbeClient.from("students")
+  .update({grade:"5"}).eq("id",earlyBStudentId).select("id");
+ assert(!restoredWrite.error&&restoredWrite.data?.length===1,
+  "Restored subscription permits legitimate direct Supabase REST Academy update");
+ // Option 1 Batch 3 — rich student, guardian and tenant-safe CRUD tests.
+ const studentProfile={
+  fullName:"SaaS E2E Detailed Learner B",dob:"2014-08-17",grade:"Grade 6",
+  school:"Synthetic School B",city:"Delhi",state:"Delhi",country:"India",
+  timezone:"Asia/Kolkata",preferredClassDays:["Monday"],preferredTimeWindows:"4-6 PM",
+  motherName:"Synthetic Guardian",motherMobile:"+919811111111",fatherName:"",fatherMobile:"",
+  primaryGuardianName:"Synthetic Guardian",primaryGuardianRelationship:"mother",
+  primaryGuardianMobile:"+919811111111",primaryContact:"guardian",primaryWhatsApp:"+919811111111",
+  secondaryGuardianName:"",secondaryGuardianRelationship:"guardian",secondaryGuardianMobile:"",
+  alternateWhatsApp:"",parentLoginEmail:"family-b@example.invalid",
+  billingName:"Synthetic Guardian",billingEmail:"family-b@example.invalid",billingPhone:"+919811111111",
+  addressLine1:"123 Test Street",addressLine2:"",postalCode:"110092",interests:["Robotics"],
+  previousExperience:"Beginner",source:"Referral",recordStatus:"active"
+ };
+ let rich=await request(b,"POST","/api/platform/academy-students",{organizationId:B,student:studentProfile});
+ assert(rich.status===201&&rich.body?.data?.id,
+  "Authenticated School B creates atomic full learner and guardian profile");
+ const richId=rich.body.data.id;
+ rich=await request(b,"GET","/api/platform/academy-students/"+richId+"?organizationId="+B);
+ assert(rich.status===200&&rich.body?.data?.guardian?.primary_guardian_mobile==="+919811111111"
+  &&rich.body.data.city==="Delhi"&&rich.body.data.dob==="2014-08-17",
+  "Student profile retains original guardian, address and DOB fields");
+ const otherProfile=await request(a,"GET","/api/platform/academy-students/"+richId+"?organizationId="+A);
+ assert(otherProfile.status===403,"Foreign School A cannot access School B learner profile");
+ const wrongOwner=await request(a,"GET","/api/platform/academy-students/"+richId+"?organizationId="+B);
+ assert(wrongOwner.status===403,"Forged foreign organization cannot access student detail");
+ const roleProfile=await request(trainerActor,"GET","/api/platform/academy-students/"+richId+"?organizationId="+A);
+ assert(roleProfile.status===403,"Trainer cannot invoke Admin student profile service");
+ rich=await request(b,"PATCH","/api/platform/academy-students/"+richId,{
+  organizationId:B,student:{...studentProfile,school:"Synthetic School B Revised"}
+ });
+ assert(rich.status===200&&rich.body?.data?.school==="Synthetic School B Revised",
+  "Full student profile updates student and guardian atomically");
+ const indexed=await request(b,"GET","/api/platform/academy-students?organizationId="+B);
+ assert(indexed.status===200&&indexed.body?.data?.some(x=>x.id===richId&&x.guardian?.primary_guardian_name==="Synthetic Guardian"),
+  "Scoped student directory returns full guardian data");
+ const crossPatch=await request(a,"PATCH","/api/platform/academy-students/"+richId,{
+  organizationId:A,student:{...studentProfile,fullName:"Unauthorized"}
+ });
+ assert(crossPatch.status===403,"Foreign SaaS Admin cannot update another school's learner");
  // Phase 3E: three independent active CRM↔Academy installations concurrently.
  for(const [actor,tenant,label] of [[a,links.crmA,"A"],[b,links.crmB,"B"],[c,third.crmC,"C"]]){
   let response=await request(actor,"POST","/api/connect/workspaces/"+tenant+"/portal-integration",{action:"enable"});
@@ -409,7 +512,7 @@ async function run(){
     window.localStorage.setItem(key,JSON.stringify(session));
    },{key:"sb-"+EXPECTED_REF+"-auth-token",session:multi.session});
    const page=await context.newPage();
-   await page.goto(base+"/suite",{waitUntil:"domcontentloaded"});
+   await page.goto(base+"/workspace",{waitUntil:"domcontentloaded"});
    const picker=page.getByRole("combobox",{name:"Active organization"});
    await picker.waitFor({timeout:25000});
    for(const [org,crm,workspace,label] of [
@@ -417,7 +520,7 @@ async function run(){
     [B,links.crmB,links.tasksB,"School B"]
    ]){
     await picker.selectOption(org);
-    await page.waitForFunction(expected=>document.body.innerText.includes("Active organization: "+expected),
+    await page.waitForFunction(expected=>document.body.innerText.includes("Welcome to "+expected),
      "Synthetic "+label,{timeout:25000});
     const crmLink=page.locator('a[href*="suiteTenant="]').first();
     await crmLink.waitFor({timeout:25000});
@@ -427,6 +530,88 @@ async function run(){
     await taskLink.waitFor({timeout:25000});
     assert((await taskLink.getAttribute("href"))?.includes(workspace),
      label+" browser Tasks navigation has correct organization link");
+    // Tenant-aware Academy must reuse the original Admin shell without
+    // linking newly invited organization members to global /admin routes.
+    const selection=await request(multi,"GET","/api/platform/organizations?organizationId="+org);
+    const selectedOrg=selection.body?.organizations?.find(row=>row.id===org);
+    if(!selection.body?.ok||!selectedOrg?.slug)throw new Error("Synthetic Academy slug unavailable");
+    await page.goto(base+"/"+selectedOrg.slug+"/manage",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor({timeout:30000});
+    assert(await page.locator(".workspaceSidebar").isVisible(),
+     label+" SaaS Academy displays the original shared Admin sidebar");
+    const suiteHeader=page.locator(".suiteUnifiedHeader");
+    await suiteHeader.waitFor({timeout:30000});
+    await suiteHeader.getByRole("navigation",{name:"Switch application"}).waitFor({timeout:30000});
+    assert(await suiteHeader.getByRole("navigation",{name:"Switch application"}).isVisible(),
+     label+" shared Suite application navigation above original Academy sidebar");
+    // Product navigation and organization discovery use separate asynchronous requests.
+    // Wait for the actual selector, then verify both its visibility and selected tenant.
+    const headerPicker=suiteHeader.getByRole("combobox",{name:"Active organization"});
+    await headerPicker.waitFor({state:"visible",timeout:30000});
+    assert(await headerPicker.isVisible(),
+     label+" Academy displays verified organization selector in common Suite header");
+    assert(await headerPicker.inputValue()===org,
+     label+" Academy organization selector matches the verified route tenant");
+    assert(await page.locator('a[href^="/admin"]').count()===0,
+     label+" SaaS Academy does not expose global legacy Admin routes");
+    await page.goto(base+"/"+selectedOrg.slug+"/manage/records?kind=students",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Students",exact:true}).waitFor({timeout:30000});
+    assert(new URL(page.url()).pathname.endsWith("/manage/students"),
+     label+" legacy SaaS Students URL redirects to original shared directory");
+    assert(await page.locator('a[href^="/admin"]').count()===0,
+     label+" shared Student Directory has no global Admin links");
+    await page.goto(base+"/"+selectedOrg.slug+"/manage/students/new",{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"Add student manually",level:1}).waitFor({timeout:30000});
+    assert(await page.getByRole("button",{name:"Save student"}).isVisible(),
+     label+" SaaS student creation reuses original full StudentForm");
+    if(org===A){
+     await page.goto(base+"/connect?suiteTenant="+crm,{waitUntil:"domcontentloaded"});
+     await page.locator(".suiteUnifiedHeader").waitFor({timeout:30000});
+     await page.getByRole("navigation",{name:"Switch application"}).waitFor({timeout:30000});
+     assert(await page.getByRole("navigation",{name:"Switch application"}).isVisible(),
+      "CRM exposes common Suite app navigation");
+     assert(await page.locator('nav[aria-label="Connect navigation"]').isVisible(),
+      "Original CRM feature sidebar remains present");
+     assert(await page.locator(".cx-workspace-picker").count()===0,
+      "Suite-linked CRM hides duplicate organization selector");
+     await page.goto(base+"/tasks/connected?view=teams&suiteWorkspace="+workspace,{waitUntil:"domcontentloaded"});
+     await page.locator(".suiteUnifiedHeader").waitFor({timeout:30000});
+     await page.getByRole("navigation",{name:"Switch application"}).waitFor({timeout:30000});
+     assert(await page.getByRole("navigation",{name:"Switch application"}).isVisible(),
+      "Connected Tasks exposes common Suite app navigation");
+     assert(await page.locator(".mt2-sidebar").isVisible(),
+      "Original My Tasks feature sidebar remains present");
+    }
+    await page.goto(base+"/workspace",{waitUntil:"domcontentloaded"});
+    await page.getByRole("combobox",{name:"Active organization"}).waitFor({timeout:30000});
+   }
+   // Phase 1C: direct URL authorization before protected page effects mount.
+   const orgDiscovery=await request(multi,"GET","/api/platform/organizations");
+   const schoolA=orgDiscovery.body?.organizations?.find(row=>row.id===A);
+   const schoolB=orgDiscovery.body?.organizations?.find(row=>row.id===B);
+   if(!schoolA?.slug||!schoolB?.slug)throw Error("Phase 1C school slugs unavailable");
+   for(const [actor,slug,label] of [[a,schoolB.slug,"Foreign owner"],[trainerActor,schoolA.slug,"Trainer"]]){
+    const deniedContext=await browser.newContext();
+    try{
+     await deniedContext.addInitScript(({key,session})=>window.localStorage.setItem(key,JSON.stringify(session)),
+      {key:"sb-"+EXPECTED_REF+"-auth-token",session:actor.session});
+     const deniedPage=await deniedContext.newPage();
+     const protectedRequests=[];
+     deniedPage.on("request",req=>{
+      if(/\/api\/platform\/academy-(students|records)|\/api\/academy\/email-|\/rest\/v1\/rpc\/saas_admin_academy_overview/.test(req.url()))protectedRequests.push(req.url());
+     });
+     for(const suffix of ["","/students","/students/new","/students/"+richId,"/records?kind=trainers","/trainers","/email","/email/notifications"]){
+      await deniedPage.goto(base+"/"+slug+"/manage"+suffix,{waitUntil:"domcontentloaded"});
+      await deniedPage.getByRole("heading",{name:"Academy access unavailable",exact:true}).waitFor({timeout:30000});
+      assert(await deniedPage.locator(".workspaceSidebar").count()===0,label+" cannot mount protected management route "+suffix);
+     }
+     assert(protectedRequests.length===0,label+" denied routes do not initiate protected feature requests");
+     if(actor===trainerActor){
+      await deniedPage.goto(base+"/admin/students",{waitUntil:"domcontentloaded"});
+      await deniedPage.waitForURL(url=>!url.pathname.startsWith("/admin"),{timeout:30000});
+      assert(await deniedPage.locator(".workspaceSidebar").count()===0||!await deniedPage.getByRole("heading",{name:"Students",exact:true}).count(),"Trainer cannot mount global Admin Student Directory");
+     }
+    }finally{await deniedContext.close();}
    }
    await page.setViewportSize({width:390,height:844});
    assert(await page.getByRole("combobox",{name:"Active organization"}).isVisible(),
@@ -442,7 +627,7 @@ async function run(){
  };
  const sa=await create(a,A,"students",{full_name:"SaaS E2E Student A"});
  const sc=await create(c,third.schoolC,"students",{full_name:"SaaS E2E Student C"});
- const sb=await create(b,B,"students",{full_name:"SaaS E2E Student B"});
+ const sb=earlyBStudentId;
  const directRead=async(actor,selectedOrg,studentId)=>{
   const client=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},
    global:{headers:{authorization:"Bearer "+actor.token,...(selectedOrg?{"x-organization-id":selectedOrg}:{})}}});
@@ -690,7 +875,7 @@ async function run(){
  r=await request(a,"GET","/api/platform/academy/students?organizationId="+A);
  assert(r.status===200&&r.body?.data?.length===2&&r.body.data.some(x=>x.id===sa)&&r.body.data.some(x=>x.id===directCreated.id)&&!r.body.data.some(x=>x.id===sb),"School A lists both authorized students and excludes School B");
  r=await request(b,"GET","/api/platform/academy/students?organizationId="+B);
- assert(r.status===200&&r.body?.data?.length===1&&r.body.data[0].id===sb,"School B lists only its students");
+ assert(r.status===200&&r.body?.data?.length===2&&r.body.data.some(x=>x.id===sb)&&r.body.data.some(x=>x.id===richId)&&!r.body.data.some(x=>x.id===sa),"School B lists only its two authorized student fixtures");
  r=await request(a,"GET","/api/platform/academy/students/"+sb+"?organizationId="+A);
  assert(r.status===403,"Cross-tenant student GET denied");
  r=await request(a,"PATCH","/api/platform/academy/courses/"+cb,{organizationId:A,title:"Unsafe"});
@@ -707,6 +892,170 @@ async function run(){
  assert(r.status===200&&r.body?.data?.length===3&&r.body.data.some(x=>x.id===ca)&&adoptedCourseIds.every(id=>r.body.data.some(x=>x.id===id))&&!r.body.data.some(x=>x.id===cb),"Organization-scoped course listing includes owned adopted course but excludes foreign courses");
  const ui=await fetch(base+"/saas/academy");
  assert(ui.status===200,"Academy workspace page serves successfully");
+ // Phase 1D: reuse original repository reads as an invited owner without a global Admin role.
+ {
+  const {chromium}=await import("@playwright/test");
+  const browser=await chromium.launch({headless:true});
+  const {error:demoteError}=await admin.from("profiles").update({role:"parent"}).eq("id",multi.id);
+  if(demoteError)throw Error("Phase 1D synthetic non-global profile setup failed");
+  try{
+   const context=await browser.newContext({viewport:{width:1280,height:850}});
+   try{
+    await context.addInitScript(({key,session})=>window.localStorage.setItem(key,JSON.stringify(session)),
+     {key:"sb-"+EXPECTED_REF+"-auth-token",session:multi.session});
+    const page=await context.newPage();
+    const discovery=await request(multi,"GET","/api/platform/organizations");
+    for(const [org,own,foreign,student,foreignStudent] of [[A,"SaaS E2E Trainer A","SaaS E2E Trainer B","SaaS E2E Student A","SaaS E2E Student B"],[B,"SaaS E2E Trainer B","SaaS E2E Trainer A","SaaS E2E Student B","SaaS E2E Student A"]]){
+     const school=discovery.body?.organizations?.find(x=>x.id===org);
+     if(!school?.slug)throw Error("Phase 1D synthetic org unavailable");
+     await page.goto(base+"/"+school.slug+"/manage",{waitUntil:"domcontentloaded"});
+     await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor({timeout:30000});
+     await page.getByRole("region",{name:"Key operational metrics"}).waitFor({timeout:30000});
+     assert(await page.getByRole("heading",{name:"Today's classes",exact:true}).isVisible(),"Tenant reuses original operations dashboard");
+     assert(await page.getByRole("heading",{name:"What needs your attention",exact:true}).isVisible(),"Original attention panel retained");
+     const ownEnrollments=await request(multi,"GET","/api/platform/academy/enrollments?organizationId="+org);
+     if(ownEnrollments.status!==200||!Array.isArray(ownEnrollments.body?.data))throw Error("Dashboard expected enrollment records unavailable");
+     const activeDashboardEnrollments=ownEnrollments.body.data.filter(x=>x.status==="active");
+     assert(await page.getByRole("link",{name:"View "+activeDashboardEnrollments.length+" active enrollments",exact:true}).count()===1,"Dashboard active enrollment count matches scoped records");
+     assert(await page.locator('a[href^="/admin"]').count()===0,"Shared dashboard exposes no global Admin links");
+     await page.goto(base+"/"+school.slug+"/manage/courses",{waitUntil:"domcontentloaded"});
+     await page.getByRole("heading",{name:"Courses",exact:true}).waitFor({timeout:30000});
+     await page.locator("select").filter({hasText:"All statuses"}).selectOption("all");
+     assert(await page.getByRole("link",{name:"+ Add Course",exact:true}).count()===1,"Original course creation available in tenant directory");
+     await page.getByRole("link",{name:"+ Add Course",exact:true}).click();
+     await page.getByRole("heading",{name:"Add Course",exact:true}).waitFor({timeout:30000});
+     assert(await page.locator("fieldset[disabled]").count()===0,"Original course creation form enabled");
+     assert(await page.locator('a[href^="/admin"]').count()===0,"Course creation exposes no global Admin links");
+     // Submit through the actual original form using a non-global owner, and
+     // independently verify every persisted field of the synthetic course.
+     const courseTitle=name+"-full-course-"+(org===A?"a":"b");
+     const courseCode=courseTitle.toUpperCase();
+     const expectedDescription="Synthetic course persistence verification";
+     await page.locator("#field-title").fill(courseTitle);
+     await page.locator("#field-code").fill(courseCode);
+     await page.locator("#field-category").selectOption("Robotics & IoT");
+     await page.locator("#field-gradeRange").fill("5");
+     await page.locator("#field-plannedHours").fill("18");
+     await page.locator("textarea").first().fill(expectedDescription);
+     await page.getByRole("textbox",{name:"Add technology"}).fill("Arduino");
+     await page.getByRole("textbox",{name:"Add technology"}).press("Enter");
+     await page.getByText("Advanced course details (optional)",{exact:true}).click();
+     await page.locator("textarea").nth(1).fill("Build a sensor");
+     await page.locator("textarea").nth(2).fill("Smart lamp");
+     const savedResponse=page.waitForResponse(res=>res.request().method()==="POST"&&res.url().includes("/rest/v1/courses"),{timeout:30000});
+     await page.getByRole("button",{name:"Save course",exact:true}).click();
+     const saved=await savedResponse;
+     assert(saved.ok(),"Original CourseForm successfully writes a course via scoped REST (status "+saved.status()+")");
+     const responseBody=await saved.json();
+     const createdCourseId=Array.isArray(responseBody)?responseBody[0]?.id:responseBody?.id;
+     assert(typeof createdCourseId==="string","Course save returns actual generated ID");
+     adoptedCourseIds.push(createdCourseId);
+     const {data:stored,error:storedError}=await admin.from("courses").select("*").eq("id",createdCourseId).single();
+     assert(!storedError&&stored?.saas_org_id===org&&stored.title===courseTitle&&stored.code===courseCode&&stored.category==="Robotics & IoT"&&stored.grade_from===5&&Number(stored.planned_hours)===18&&stored.total_sessions===18&&stored.description===expectedDescription&&stored.technologies?.includes("Arduino")&&stored.outcomes?.includes("Build a sensor")&&stored.projects?.includes("Smart lamp")&&stored.status==="draft","CourseForm persists full representative configuration and owning organization");
+     const ownList=await request(multi,"GET","/api/platform/academy/courses?organizationId="+org);
+     const foreignList=await request(multi,"GET","/api/platform/academy/courses?organizationId="+(org===A?B:A));
+     assert(ownList.status===200&&ownList.body?.data?.some(row=>row.id===createdCourseId),"Course insert creates canonical organization ownership link");
+     assert(foreignList.status===200&&!foreignList.body?.data?.some(row=>row.id===createdCourseId),"Created course is excluded from the other organization");
+     await page.waitForURL("**/courses/"+createdCourseId+"?created=1",{timeout:30000});
+
+     await page.goto(base+"/"+school.slug+"/manage/courses",{waitUntil:"domcontentloaded"});
+     await page.getByRole("heading",{name:"Courses",exact:true}).waitFor({timeout:30000});
+     await page.locator("select").filter({hasText:"All statuses"}).selectOption("all");
+     const ownCourse=org===A?ca:cb,foreignCourse=org===A?cb:ca;
+     const courseLink=page.locator('a[href$="/courses/'+ownCourse+'"]').first();
+     await courseLink.waitFor({timeout:30000});
+     assert(await page.locator('a[href$="/courses/'+foreignCourse+'"]').count()===0,"Shared course directory excludes foreign course");
+     await courseLink.click();
+     await page.getByRole("button",{name:"Course setup",exact:true}).waitFor({timeout:30000});
+     await page.getByRole("button",{name:"Course setup",exact:true}).click();
+     assert(await page.locator("fieldset[disabled]").count()>0,"Uncertified course writes remain disabled");
+     assert(await page.locator('a[href^="/admin"]').count()===0,"Shared course detail exposes no global Admin links");
+     await page.goto(base+"/"+school.slug+"/manage/courses/"+foreignCourse,{waitUntil:"domcontentloaded"});
+     await page.getByText("Course not found.",{exact:true}).waitFor({timeout:30000});
+     await page.goto(base+"/"+school.slug+"/manage/enrollments",{waitUntil:"domcontentloaded"});
+     await page.getByRole("heading",{name:"Enrollments",exact:true}).waitFor({timeout:30000});
+     assert(await page.locator('a[href^="/admin"]').count()===0,"Shared enrollment directory exposes no global Admin links");
+     await page.goto(base+"/"+school.slug+"/manage/trainers",{waitUntil:"domcontentloaded"});
+     await page.getByRole("heading",{name:"Trainers",exact:true}).waitFor({timeout:30000});
+     await page.getByRole("cell",{name:own,exact:false}).first().waitFor({timeout:30000});
+     assert(await page.getByRole("cell",{name:foreign,exact:false}).count()===0,"Original Trainer Directory pilot excludes foreign trainer");
+     assert(await page.locator('a[href^="/admin"]').count()===0,"Read-only Trainer pilot exposes no global Admin links");
+     await page.goto(base+"/"+school.slug+"/manage/students",{waitUntil:"domcontentloaded"});
+     // Wait for the authorized directory, then search for the fixture independent
+     // of pagination. Capture only safe diagnostic counts on failure.
+     await page.getByRole("heading",{name:"Students",exact:true}).waitFor({timeout:30000});
+     const studentSearch=page.getByPlaceholder("Search student, school, city or parent…");
+     try{
+      await studentSearch.fill(student);
+      await page.getByText(student,{exact:true}).first().waitFor({timeout:45000});
+      await studentSearch.fill(foreignStudent);
+      // The local search must exclude foreign records, not merely the current page.
+      await page.getByText("No students match the selected filters.",{exact:true}).waitFor({timeout:15000});
+      assert(await page.getByText(foreignStudent,{exact:true}).count()===0,"Original student repository excludes foreign student");
+      await studentSearch.fill(student);
+     }catch(error){
+      const selected=await page.evaluate(()=>sessionStorage.getItem("robotronix_saas_active_organization"));
+      console.error("Student directory diagnostic: selectedMatches="+(selected===org)+", alerts="+await page.getByRole("alert").count()+", tableRows="+await page.locator("tbody tr").count());
+      throw error;
+     }
+     // Phase 1E: inspect downloaded workbook cells, not just the presence of an export button.
+     const ownId=org===A?sa:sb,foreignId=org===A?sb:sa;
+     const ownEnrollment=org===A?ea:null;
+     const search=page.getByPlaceholder("Search student, school, city or parent…");
+     async function exportScope(label){
+      await page.getByRole("button",{name:"Export Excel",exact:true}).click();
+      await page.getByRole("radio",{name:label}).check();
+      const pending=page.waitForEvent("download",{timeout:30000});
+      await page.getByRole("button",{name:"Export selected records"}).click();
+      const workbook=await readAcademyWorkbook(await pending);
+      await page.getByRole("heading",{name:"Export students to Excel"}).waitFor({state:"hidden"});
+      assert(!workbook.xml.includes(foreignId)&&!workbook.xml.includes(foreignStudent)&&!workbook.xml.includes(foreign),"XLSX contains no foreign tenant student or trainer");
+      assert(!workbook.xml.includes(org===A?cb:ca)&&!workbook.xml.includes(org===A?tb:ta),"XLSX contains no foreign course or trainer IDs");
+      assert(workbook.students.some(row=>row["Student ID"]===ownId),"XLSX contains authorized student");
+      if(ownEnrollment){
+       const row=workbook.enrollments.find(row=>row["Enrollment ID"]===ownEnrollment);
+       assert(row?.Student===student&&row?.Course==="SaaS E2E Course A"&&row?.Trainer===own,"XLSX contains original enrollment and related names");
+       assert(row["Classes Attended"]!==""&&row["Progress %"]!=="","XLSX retains original calculated progress and attendance fields");
+      }
+      return workbook;
+     }
+     await search.fill(student);
+     await page.getByText(student,{exact:true}).first().waitFor({timeout:30000});
+     const filtered=await exportScope(/All matching current search and filters/);
+     assert(filtered.students.length===1,"Filtered workbook includes exactly the selected learner");
+     const currentPage=await exportScope(/Current page only/);
+     assert(currentPage.students.length===1,"Current-page workbook respects filtered selection");
+     await search.fill("");
+     const active=await exportScope(/All non-archived learners/);
+     const all=await exportScope(/Entire loaded directory/);
+     assert(all.students.length>=active.students.length,"Entire workbook contains at least the active scope");
+     if(org===B)assert(all.students.some(row=>row["Student ID"]===richId&&row["Parent Login Email"]==="family-b@example.invalid"),"School B workbook includes verified guardian contact");
+     await page.goto(base+"/"+school.slug+"/manage/students/"+ownId,{waitUntil:"domcontentloaded"});
+     try{
+      await page.getByRole("heading",{name:student,exact:true}).waitFor({timeout:30000});
+      await page.getByRole("region",{name:"Current learning summary"}).waitFor({timeout:30000});
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Export learner"&&!b.disabled),null,{timeout:30000});
+     }catch(error){
+      const selected=await page.evaluate(()=>sessionStorage.getItem("robotronix_saas_active_organization"));
+      const profileApi=await request(multi,"GET","/api/platform/academy-students/"+ownId+"?organizationId="+org);
+      console.error("Student profile diagnostic: selectedMatches="+(selected===org)+", API status="+profileApi.status+", alerts="+await page.getByRole("alert").count()+", loading="+await page.getByText("Loading student profile…",{exact:true}).count()+", notFound="+await page.getByText("Student profile not found.",{exact:true}).count());
+      throw error;
+     }
+     const profileDownload=page.waitForEvent("download",{timeout:30000});
+     await page.getByRole("button",{name:"Export learner",exact:true}).click();
+     const profileWorkbook=await readAcademyWorkbook(await profileDownload);
+     assert(profileWorkbook.students.length===1&&profileWorkbook.students[0]["Student ID"]===ownId,"Profile XLSX contains only the selected learner");
+     assert(!profileWorkbook.xml.includes(foreignId)&&!profileWorkbook.xml.includes(foreignStudent),"Profile XLSX excludes foreign tenant records");
+     if(ownEnrollment)assert(profileWorkbook.enrollments.some(row=>row["Enrollment ID"]===ownEnrollment),"Profile XLSX preserves enrollment history");
+
+    }
+   }finally{await context.close();}
+  }finally{
+   await browser.close();
+   const {error}=await admin.from("profiles").update({role:"admin"}).eq("id",multi.id);
+   if(error)throw Error("Phase 1D synthetic profile restoration failed");
+  }
+ }
  // Exercise actual legacy Admin pages with a real authorized profile and organization context.
  {
   const {chromium}=await import("@playwright/test");
@@ -717,11 +1066,11 @@ async function run(){
     window.localStorage.setItem(key,JSON.stringify(session));
    },{key:"sb-"+EXPECTED_REF+"-auth-token",session:multi.session});
    const page=await context.newPage();
-   await page.goto(base+"/suite",{waitUntil:"domcontentloaded"});
+   await page.goto(base+"/workspace",{waitUntil:"domcontentloaded"});
    const picker=page.getByRole("combobox",{name:"Active organization"});
    await picker.waitFor({timeout:30000});
    await picker.selectOption(B);
-   await page.waitForFunction(()=>document.body.innerText.includes("Active organization: Synthetic School B"),
+   await page.waitForFunction(()=>document.body.innerText.includes("Welcome to Synthetic School B"),
     null,{timeout:30000});
    await page.goto(base+"/admin/courses",{waitUntil:"domcontentloaded"});
    await page.getByRole("heading",{name:"Courses",exact:true}).waitFor({timeout:30000});

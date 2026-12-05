@@ -9,8 +9,12 @@ on:
       - feature/education-suite-phase3g
       - feature/education-suite-phase4c
       - feature/education-suite-phase4d
+      - fix/platform-admin-customer-hub-audit
     paths:
       - scripts/saas-two-tenant-e2e.mjs
+      - scripts/academy-workbook-assertions.mjs
+      - lib/export-students.ts
+      - lib/export-workbook.ts
       - scripts/saas-phase3c-invitations-e2e.mjs
       - app/api/connect/workspaces/**/admissions/route.ts
       - app/api/platform/organization-links/route.ts
@@ -32,7 +36,41 @@ on:
       - app/api/platform/**
       - app/api/platform-admin/**
       - lib/platform/auth-routing.ts
+      - lib/platform/academy-repository-reads.ts
+      - lib/repository.ts
+      - features/academy/trainers/**
+      - features/academy/AcademyDashboard.tsx
+      - app/admin/page.tsx
+      - app/admin/trainers/**
+      - lib/platform/academy-access.mjs
+      - lib/platform/academy-access.d.mts
+      - lib/platform/use-tenant-academy-access.ts
+      - lib/server/tasks/auth.ts
+      - lib/server/connect-auth.ts
       - components/RoleGuard.tsx
+      - components/TenantAcademyRouteBoundary.tsx
+      - app/admin/layout.tsx
+      - components/AppShell.tsx
+      - components/admin/StudentForm.tsx
+      - features/academy/students/**
+      - features/academy/courses/**
+      - features/academy/enrollments/**
+      - components/admin/CourseForm.tsx
+      - app/admin/students/**
+      - database/saas/103_option1_shared_student_profile.sql
+      - database/saas/104_option1_student_delete_dependency_guard.sql
+      - database/saas/105_option1_profile_preserve_immutable_org.sql
+      - components/SuiteHeader.tsx
+      - components/ApplicationSwitcher.tsx
+      - components/SuiteOrganizationSwitcher.tsx
+      - features/connect/ConnectTopbar.tsx
+      - features/connect/ConnectSidebar.tsx
+      - features/tasks/v2/TasksV2Dashboard.tsx
+      - features/tasks/v2/TasksV2Connected.tsx
+      - app/suite-shell.css
+      - lib/platform/suite-shell.test.mjs
+      - 'app/**/manage/**'
+      - database/saas/102_option1_verified_academy_subscription_boundary.sql
       - .github/workflows/saas-two-tenant-e2e.yml
   workflow_dispatch:
 concurrency:

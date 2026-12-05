@@ -6,7 +6,7 @@ import {TenantIdentity} from "./TenantIdentity";
 import {TenantVendorAttribution} from "./TenantVendorAttribution";
 import {useTenantBranding} from "./TenantBrandingProvider";
 import { ModeBadge } from "./ModeBadge";
-import {ApplicationSwitcher} from "./ApplicationSwitcher";
+import {SuiteHeader} from "./SuiteHeader";
 import {SuiteContextLink} from "./SuiteContextLink";
 import {useAuthorizedProducts} from "@/lib/platform/use-authorized-products";
 import { NotificationBell } from "./NotificationBell";
@@ -86,7 +86,7 @@ function isActive(path:string, href:string){
   return path===href||path.startsWith(`${href}/`);
 }
 
-export function AppShell({ role, children }: { role: UserRole; children: React.ReactNode }) {
+export function AppShell({ role, children, tenantAcademy }: { role: UserRole; children: React.ReactNode; tenantAcademy?: {slug:string;activeKind?:string} }) {
   const pathname=usePathname();
   const {branding}=useTenantBranding();
   const authorizedProducts=useAuthorizedProducts();
@@ -117,22 +117,32 @@ export function AppShell({ role, children }: { role: UserRole; children: React.R
     if(item.top<bounds.top||item.bottom>bounds.bottom)active.scrollIntoView({block:"nearest"});
   },[pathname]);
   const workspace=role==="admin"||role==="trainer";
+  const tenantBase=tenantAcademy?"/"+tenantAcademy.slug+"/manage":"";
+  // A SaaS owner reuses the original Admin shell, but never inherits legacy /admin links.
+  const tenantNav=tenantAcademy?[
+   {label:"Overview",href:tenantBase,group:"Workspace"},
+   {label:"Students",href:tenantBase+"/students",group:"Academy records"},
+   ...(["trainers","courses","enrollments"] as const).map(kind=>({label:kind[0].toUpperCase()+kind.slice(1),href:tenantBase+"/"+kind,group:"Academy records"})),
+   {label:"Team invitations",href:"/workspace/invitations",group:"Settings"},
+   {label:"Academy email",href:tenantBase+"/email",group:"Settings"},
+   {label:"Suite workspace",href:"/workspace",group:"Workspace"}
+  ]:null;
   if(workspace){
     return <div className={`workspaceShell ${role==="admin"&&sidebarCollapsed?"adminSidebarCollapsed":""}`}>
       <aside className="workspaceSidebar">
-        <Link href={`/${role}`} className="sidebarBrand" aria-label={branding?.name||"Robotronix Learning Portal"}><TenantIdentity/></Link>
+        <Link href={tenantAcademy?tenantBase:`/${role}`} className="sidebarBrand" aria-label={branding?.name||"Robotronix Learning Portal"}><TenantIdentity/></Link>
         <div className="portalName">Learning Portal <span>{role==="admin"?"Admin":"Trainer"}</span></div>
-        {role==="admin"&&<ApplicationSwitcher current="portal"/>}
+        
         {role==="admin"&&<button type="button" className="adminSidebarToggle" onClick={toggleSidebar} aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed?"Expand admin navigation":"Collapse admin navigation"} title={sidebarCollapsed?"Expand navigation":"Collapse navigation"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d={sidebarCollapsed?"m15 10 3 2-3 2":"m17 10-3 2 3 2"}/></svg><span>{sidebarCollapsed?"":"Collapse menu"}</span></button>}
         <nav className="sidebarNav suiteGroupedNav" ref={sidebarRef}>
           {role==="admin"?
-            [...new Set(navByRole.admin.map(item=>item.group||"Other"))].map(group=>{
-              const items=navByRole.admin.filter(item=>(item.group||"Other")===group&&(item.href!=="/tasks"||hasTasksAccess));
-              const includesActive=items.some(item=>isActive(pathname,item.href));
+            [...new Set((tenantNav??navByRole.admin).map(item=>item.group||"Other"))].map(group=>{
+              const items=(tenantNav??navByRole.admin).filter(item=>(item.group||"Other")===group&&(item.href!=="/tasks"||hasTasksAccess));
+              const includesActive=items.some(item=>tenantAcademy?(pathname===item.href.split("?")[0]||(item.href!==tenantBase&&pathname.startsWith(item.href+"/"))):isActive(pathname,item.href));
               return <details key={group} className="suiteNavSection" open={includesActive||group==="Workspace"?true:undefined}>
                 <summary className="navGroupLabel">{group}<span aria-hidden="true">⌄</span></summary>
-                {items.map(item=><Link key={item.href} className={isActive(pathname,item.href)?"active":""} href={item.href} title={sidebarCollapsed?item.label:undefined} aria-label={item.label}>
-                  <AdminSidebarIcon href={item.href}/><span className="navItemText">{item.label}</span>
+                {items.map(item=><Link key={item.href} className={tenantAcademy?((item.href.includes("?")?item.href.endsWith("kind="+tenantAcademy.activeKind):(pathname===item.href||(item.href!==tenantBase&&pathname.startsWith(item.href+"/"))))?"active":""):isActive(pathname,item.href)?"active":""} href={item.href} title={sidebarCollapsed?item.label:undefined} aria-label={item.label}>
+                  <AdminSidebarIcon href={tenantAcademy&&item.href.includes("kind=")?"/admin/"+item.href.split("kind=")[1]:item.href}/><span className="navItemText">{item.label}</span>
                 </Link>)}
               </details>;
             }):
@@ -140,7 +150,7 @@ export function AppShell({ role, children }: { role: UserRole; children: React.R
         </nav>
         <div className="sidebarFooter"><div className="roleBadge"><span className="statusDot"/> {role==="admin"?"Administrator":"Trainer account"}</div><SignOutButton className="sidebarSignout" label="Sign out"/></div>
       </aside>
-      <div className="workspaceMain"><header className="workspaceTopbar"><div><SuiteContextLink module="portal"/><span className="workspaceCrumb">{pathname.split("/").filter(Boolean).slice(1).map(s=>s.replaceAll("-"," ")).join(" / ")||"overview"}</span></div><div className="topbarActions"><ThemeSwitcher/><NotificationBell role={role}/><SignOutButton/></div></header><main className="workspaceContent">{children}</main>{role==="admin"&&<AdminRecordHistory/>}<div className="footer">{branding?.name||"Robotronix™ Learning Portal"} · Structured learning, visible progress, connected operations <TenantVendorAttribution/></div></div><ModeBadge /></div>
+      <div className="workspaceMain"><SuiteHeader current="portal" context={<><SuiteContextLink module="portal"/><span className="workspaceCrumb">{pathname.split("/").filter(Boolean).slice(1).map(s=>s.replaceAll("-"," ")).join(" / ")||"overview"}</span></>} actions={!tenantAcademy?<NotificationBell role={role}/>:undefined}/><main className="workspaceContent">{children}</main>{role==="admin"&&!tenantAcademy&&<AdminRecordHistory/>}<div className="footer">{branding?.name||"Robotronix™ Learning Portal"} · Structured learning, visible progress, connected operations <TenantVendorAttribution/></div></div><ModeBadge /></div>
   }
   return <>
     <div className="shell experienceShell">

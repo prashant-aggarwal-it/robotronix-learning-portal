@@ -7,7 +7,8 @@ const files=[
  "app/admin/trainer-finance/[trainerId]/page.tsx",
  "app/admin/audit/page.tsx",
  "app/admin/classes/page.tsx",
- "app/admin/students/page.tsx"
+ "app/admin/students/page.tsx",
+ "features/academy/students/StudentDirectory.tsx"
 ];
 for(const file of files)if(!fs.existsSync(file))throw new Error("Missing export file: "+file);
 
@@ -23,9 +24,11 @@ for(const [file,markers] of Object.entries({
  "app/admin/trainer-finance/[trainerId]/page.tsx":["Export Excel","Class Earnings"],
  "app/admin/audit/page.tsx":["Export Excel","Correction Requests","Audit History"],
  "app/admin/classes/page.tsx":["Export Excel","Classes","Attendance"],
- "app/admin/students/page.tsx":["Export Excel"]
+ "features/academy/students/StudentDirectory.tsx":["Export Excel"]
 })){
  const text=fs.readFileSync(file,"utf8");
  for(const marker of markers)if(!text.includes(marker))throw new Error(file+" missing export marker: "+marker);
 }
+if(!fs.readFileSync("app/admin/students/page.tsx","utf8").includes("<StudentDirectory/>"))
+ throw new Error("Original Students route must render the shared export-capable directory");
 console.log("Operational exports structure: OK");

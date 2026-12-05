@@ -18,6 +18,7 @@ export function RoleGuard({ allow, children }: { allow: UserRole[]; children: Re
       // as signed out so a successful Zoom connection returns to Admin cleanly.
       for(let attempt=0;attempt<3&&!cancelled;attempt++){
         const profile=await getCurrentProfile();
+        if(cancelled)return;
         if(profile&&allow.includes(profile.role)){
           // Resolve the selected school BEFORE mounting existing pages that
           // immediately load Supabase records. Database RLS revalidates the
@@ -30,8 +31,10 @@ export function RoleGuard({ allow, children }: { allow: UserRole[]; children: Re
             const res=await fetch("/api/platform/organizations",{
               cache:"no-store",headers:{Authorization:"Bearer "+session.access_token}
             });
+            if(cancelled)return;
             if(res.ok){
               const payload=await res.json();
+              if(cancelled)return;
               if(Array.isArray(payload.organizations)&&payload.organizations.length>0){
                 if(typeof payload.selectedOrganizationId==="string"){
                   setAcademyBrowserOrganizationContext(payload.selectedOrganizationId);
@@ -39,6 +42,7 @@ export function RoleGuard({ allow, children }: { allow: UserRole[]; children: Re
               }else setAcademyBrowserOrganizationContext(null);
             }else if(res.status===403){
               await fetch("/api/platform/organizations",{method:"DELETE",headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"}).catch(()=>null);
+              if(cancelled)return;
               setAcademyBrowserOrganizationContext(null);
               selection="choose";
             }

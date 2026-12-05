@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {resolveDeploymentConfig,type ProductId} from "@/lib/platform/deployment";
+import {getAuthorizedOrganizations,getAuthorizedModuleEntitlements,SaaSAccessError} from "@/lib/server/saas/organization-context";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -27,6 +28,42 @@ export async function GET(request:NextRequest){
  const {data:{user},error}=await db.auth.getUser(token);
  if(error||!user||user.is_anonymous)
   return NextResponse.json({ok:false,error:"Session invalid"},{status:401,headers:noStore});
+ // SaaS organizations have their own membership and subscription model.
+ // Resolve those first; a legacy global /admin role must never substitute
+ // for the selected organization's Academy authorization.
+ if(!deployment.legacyDefault&&deployment.mode==="combined"&&deployment.products.includes("portal")){
+  try{
+   const {organizations}=await getAuthorizedOrganizations(token);
+   if(organizations.length){
+    const saved=request.cookies.get("robotronix_active_org")?.value??null;
+    const selected=organizations.find(o=>o.id===saved)??(organizations.length===1?organizations[0]:null);
+    if(!selected)return NextResponse.json({ok:true,products:[],requiresOrganizationSelection:true},{headers:noStore});
+    const {modules}=await getAuthorizedModuleEntitlements(token,selected.id);
+    const scoped:ProductNavigation[]=[];
+    if(deployment.products.includes("portal")&&modules.academy===true){
+     const href=["owner","admin"].includes(selected.role)?"/"+selected.slug+"/manage":
+      selected.role==="trainer"?"/"+selected.slug+"/trainer":
+      selected.role==="parent"?"/"+selected.slug+"/family":null;
+     if(href)scoped.push({id:"portal",label:"Academy",href});
+    }
+    if((deployment.products.includes("crm")&&modules.crm===true)||
+       (deployment.products.includes("tasks")&&modules.tasks===true)){
+     const {data:links,error:linkError}=await db.rpc("saas_resolve_module_links",{p_actor_id:user.id,p_organization_id:selected.id});
+     if(linkError||!links||typeof links!=="object")
+      return NextResponse.json({ok:false,error:"Module workspace mappings unavailable"},{status:503,headers:noStore});
+     if(deployment.products.includes("crm")&&modules.crm===true&&links.crm?.status==="ready"&&links.crm?.tenantId)
+      scoped.push({id:"crm",label:"Connect CRM",href:"/connect?suiteTenant="+encodeURIComponent(links.crm.tenantId)});
+     const task=links.tasks?.workspaces?.[0]?.id;
+     if(deployment.products.includes("tasks")&&modules.tasks===true&&links.tasks?.status==="ready"&&task)
+      scoped.push({id:"tasks",label:"My Tasks",href:"/tasks/connected?view=teams&suiteWorkspace="+encodeURIComponent(task)});
+    }
+    return NextResponse.json({ok:true,products:scoped,organizationId:selected.id},{headers:noStore});
+   }
+  }catch(e){
+   const status=e instanceof SaaSAccessError?e.status:503;
+   return NextResponse.json({ok:false,error:"Organization access unavailable"},{status,headers:noStore});
+  }
+ }
  const products:ProductNavigation[]=[];
  let disabledPortal=false;
  if(deployment.products.includes("portal")){

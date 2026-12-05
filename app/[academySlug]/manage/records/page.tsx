@@ -1,11 +1,16 @@
 "use client";
 import Link from "next/link";
-import {FormEvent,useEffect,useState} from "react";
-import {useParams} from "next/navigation";
+import {FormEvent,Suspense,useEffect,useState} from "react";
+import {useParams,useSearchParams,useRouter} from "next/navigation";
+import {AppShell} from "@/components/AppShell";
+import {AdminPageHeader} from "@/components/admin/AdminPageHeader";
+import {GridSearch} from "@/components/admin/GridFilterControls";
+import {Pagination} from "@/components/admin/Pagination";
+import {SortableTh} from "@/components/admin/SortableTh";
 import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
 type Kind="students"|"trainers"|"courses"|"enrollments";
-type Row={id:string;full_name?:string;grade?:string;school?:string;title?:string;slug?:string;code?:string;status?:string;student_id?:string;course_id?:string;trainer_id?:string};
-type Org={id:string;slug:string;role:string;modules:string[]};
+type Row={id:string;full_name?:string;grade?:string;school?:string;title?:string;slug?:string;code?:string;status?:string;record_status?:string;designation?:string;student_id?:string;course_id?:string;trainer_id?:string};
+import {useTenantAcademyAccess} from "@/lib/platform/use-tenant-academy-access";
 const kinds:Kind[]=["students","trainers","courses","enrollments"];
 const fields:Record<Kind,string[]>={
  students:["full_name","grade","school"],trainers:["full_name"],
@@ -13,12 +18,23 @@ const fields:Record<Kind,string[]>={
  enrollments:["student_id","course_id","trainer_id"]
 };
 const label=(name:string)=>name.replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase());
-export default function AcademyRecords(){
+function AcademyRecords(){
+ const searchParams=useSearchParams();
  const {academySlug}=useParams<{academySlug:string}>();
- const [orgId,setOrgId]=useState(""),[kind,setKind]=useState<Kind>("students");
+ const {access,loading,error}=useTenantAcademyAccess(academySlug);
+ const requested=searchParams.get("kind");
+ const kind:Kind=requested&&kinds.includes(requested as Kind)?requested as Kind:"students";
+ if(loading)return <main className="authPage"><div role="status" className="authCard">Verifying Academy permissions…</div></main>;
+ if(!access)return <main className="authPage"><div className="authCard" role="alert">{error||"Academy unavailable"} <Link href="/workspace">Return to Suite</Link></div></main>;
+ return <AuthorizedRecords key={access.organizationId+":"+kind} academySlug={academySlug} orgId={access.organizationId} kind={kind}/>;
+}
+function AuthorizedRecords({academySlug,orgId,kind}:{academySlug:string;orgId:string;kind:Kind}){
+ const router=useRouter();
  const [rows,setRows]=useState<Row[]>([]),[lookups,setLookups]=useState<Record<string,Row[]>>({});
  const [form,setForm]=useState<Record<string,string>>({}),[editing,setEditing]=useState("");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+ const [search,setSearch]=useState(""),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(25);
+ const [sortKey,setSortKey]=useState("name"),[sortDir,setSortDir]=useState<"asc"|"desc">("asc");
  async function authorizedFetch(url:string,init?:RequestInit){
   const client=getSupabaseBrowserClient(),session=(await client?.auth.getSession())?.data.session;
   if(!session)throw Error("Sign in first");
@@ -27,15 +43,12 @@ export default function AcademyRecords(){
   if(!res.ok||!response?.ok)throw Error(response?.error||"Academy operation unavailable");
   return response.data as Row[];
  }
- useEffect(()=>{let live=true;(async()=>{try{
-  const client=getSupabaseBrowserClient();if(!client)throw Error("Authentication unavailable");
-  const {data:orgs,error}=await client.rpc("saas_my_workspaces");if(error)throw error;
-  const org=(Array.isArray(orgs)?orgs:[]).find((x:Org)=>x.slug===academySlug&&["owner","admin"].includes(x.role)&&x.modules.includes("academy")) as Org|undefined;
-  if(!org)throw Error("Academy admin access required");
-  if(live)setOrgId(org.id);
- }catch(e){if(live)setError(e instanceof Error?e.message:"Academy unavailable");}})();return()=>{live=false};},[academySlug]);
+ // Backward-compatible legacy SaaS records link: never render a second Students CRUD UI.
+ useEffect(()=>{
+  if(orgId&&kind==="students")router.replace("/"+academySlug+"/manage/students");
+ },[orgId,kind,academySlug,router]);
  async function refresh(which:Kind=kind,id:string=orgId){
-  if(!id)return;
+  if(!id||which==="students")return;
   try{const data=await authorizedFetch("/api/platform/academy-records?organizationId="+encodeURIComponent(id)+"&kind="+which);
    setRows(Array.isArray(data)?data:[]);
    if(which==="enrollments"){
@@ -45,7 +58,7 @@ export default function AcademyRecords(){
    }
   }catch(e){setError(e instanceof Error?e.message:"Unable to load records");}
  }
- useEffect(()=>{void refresh(kind,orgId);setForm({});setEditing("");},[kind,orgId]);
+ useEffect(()=>{void refresh(kind,orgId);setForm({});setEditing("");setSearch("");setPage(1);},[kind,orgId]);
  function edit(row:Row){
   setEditing(row.id);setError("");setMessage("");
   if(kind==="students")setForm({full_name:row.full_name||"",grade:row.grade||"",school:row.school||""});
@@ -72,11 +85,27 @@ export default function AcademyRecords(){
   finally{setBusy(false);}
  }
  const activeFields=editing?(kind==="students"?fields.students:kind==="trainers"?fields.trainers:kind==="courses"?["title"]:["status"]):fields[kind];
- return <main style={{minHeight:"100vh",padding:"40px 22px",background:"#f5f7fd",color:"#17243f"}}><div style={{maxWidth:1080,margin:"auto"}}>
-  <Link href={"/"+academySlug+"/manage"}>← Academy management</Link>
-  <h1 style={{fontSize:"clamp(30px,4vw,44px)",marginTop:22}}>Academy records</h1>
-  <p>These records are retrieved and modified only after server-side organization and role checks.</p>
-  <nav aria-label="Record types" style={{display:"flex",gap:10,margin:"24px 0",flexWrap:"wrap"}}>{kinds.map(k=><button key={k} type="button" className={"button "+(k===kind?"":"secondary")} onClick={()=>setKind(k)}>{label(k)}</button>)}</nav>
+ const rowTitle=(row:Row)=>row.full_name||row.title||row.id;
+ const displayLinked=(ref:"students"|"courses"|"trainers",id?:string)=>{
+  if(!id)return "Unassigned";
+  const found=lookups[ref]?.find(item=>item.id===id);
+  return found?.full_name||found?.title||"Linked record";
+ };
+ const rowDetail=(row:Row)=>kind==="students"?[row.grade,row.school].filter(Boolean).join(" · "):
+  kind==="courses"?row.code||"":kind==="trainers"?row.designation||"":
+  kind==="enrollments"?[displayLinked("students",row.student_id),displayLinked("courses",row.course_id),displayLinked("trainers",row.trainer_id)].join(" · "):"";
+ const filtered=rows.filter(row=>(rowTitle(row)+" "+rowDetail(row)+" "+(row.status||"")).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>{
+  const left=sortKey==="status"?(a.status||""):rowTitle(a),right=sortKey==="status"?(b.status||""):rowTitle(b);
+  return left.localeCompare(right)*(sortDir==="asc"?1:-1);
+ });
+ const paged=filtered.slice((page-1)*pageSize,page*pageSize);
+ const toggleSort=(column:string)=>{if(sortKey===column)setSortDir(d=>d==="asc"?"desc":"asc");else{setSortKey(column);setSortDir("asc");}setPage(1)};
+ if(kind==="students")return <main className="authPage"><div className="authCard" role="status">Opening shared Student Directory…</div></main>;
+ return <AppShell role="admin" tenantAcademy={{slug:academySlug,activeKind:kind}}>
+  <AdminPageHeader title="Academy records" description="Manage students, trainers, courses and enrollments with organization-specific permissions." actions={<Link className="button ghost" href={"/"+academySlug+"/manage/"+kind}>Open full directory</Link>}/>
+  <div style={{maxWidth:1180,margin:"auto"}}>
+
+  <nav aria-label="Record types" style={{display:"flex",gap:10,margin:"24px 0",flexWrap:"wrap"}}>{kinds.map(k=><Link key={k} href={"/"+academySlug+"/manage/records?kind="+k} className={"button "+(k===kind?"":"secondary")} aria-current={k===kind?"page":undefined}>{label(k)}</Link>)}</nav>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:24}}>
    <section style={{background:"white",borderRadius:16,padding:24,border:"1px solid #dce4f0"}}>
     <h2>{editing?"Edit record":"Create "+label(kind).slice(0,-1)}</h2>
@@ -97,17 +126,35 @@ export default function AcademyRecords(){
      {editing&&<button className="button secondary" type="button" onClick={()=>{setEditing("");setForm({});}}>Cancel editing</button>}
     </form>
    </section>
-   <section style={{background:"white",borderRadius:16,padding:24,border:"1px solid #dce4f0"}}>
-    <h2>{label(kind)} ({rows.length})</h2>
-    {!rows.length&&<p>No records yet for this academy.</p>}
-    <ul style={{listStyle:"none",padding:0}}>{rows.map(row=><li key={row.id} style={{padding:"12px 0",borderBottom:"1px solid #e5e9f2"}}>
-      <strong>{row.full_name||row.title||row.id}</strong>
-      <p style={{fontSize:13,color:"#667085",margin:"4px 0"}}>{row.grade||row.code||row.status||""}</p>
-      <button className="button ghost" type="button" onClick={()=>edit(row)}>Edit</button>
-    </li>)}</ul>
+   <section className="panel" style={{minWidth:0}}>
+    <div className="panelHeader"><div><h2>{label(kind)} ({rows.length})</h2><p>Authorized records for this organization</p></div></div>
+    <GridSearch value={search} onChange={value=>{setSearch(value);setPage(1)}} placeholder={"Search "+label(kind).toLowerCase()} />
+    <div style={{overflowX:"auto",marginTop:16}}>
+     <table className="dataTable" style={{width:"100%"}}>
+      <thead><tr>
+       <SortableTh label={kind==="courses"?"Course":kind==="enrollments"?"Enrollment":"Name"} column="name" sortKey={sortKey} direction={sortDir} onSort={toggleSort}/>
+       <th scope="col">Details</th>
+       <SortableTh label="Status" column="status" sortKey={sortKey} direction={sortDir} onSort={toggleSort}/>
+       <th scope="col">Action</th>
+      </tr></thead>
+      <tbody>{paged.map(row=><tr key={row.id}>
+       <td><strong>{rowTitle(row)}</strong></td>
+       <td>{rowDetail(row)||"—"}</td>
+       <td>{row.status||row.record_status||"—"}</td>
+       <td><button className="button ghost" type="button" onClick={()=>edit(row)}>Edit</button></td>
+      </tr>)}</tbody>
+     </table>
+     {filtered.length===0&&<p role="status" style={{padding:16}}>{search?"No matching records.":"No records yet for this academy."}</p>}
+    </div>
+    <Pagination page={page} total={filtered.length} pageSize={pageSize} onPage={setPage} onPageSizeChange={size=>{setPageSize(size);setPage(1);}}/>
    </section>
   </div>
   {error&&<p role="alert" style={{marginTop:20,color:"#a11c35"}}>{error}</p>}
   {message&&<p role="status" style={{marginTop:20}}>{message}</p>}
- </div></main>;
+ </div></AppShell>;
+}
+export default function AcademyRecordsPage(){
+ return <Suspense fallback={<main className="authPage"><div role="status" className="authCard">Loading Academy records…</div></main>}>
+  <AcademyRecords/>
+ </Suspense>;
 }

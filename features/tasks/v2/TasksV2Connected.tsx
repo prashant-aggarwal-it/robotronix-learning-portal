@@ -4,7 +4,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {getSupabaseBrowserClient} from "@/lib/supabase/browser";
 import {TenantIdentity} from "@/components/TenantIdentity";
 import {TenantVendorAttribution} from "@/components/TenantVendorAttribution";
-import {ApplicationSwitcher} from "@/components/ApplicationSwitcher";
+import {SuiteHeader} from "@/components/SuiteHeader";
 import {TasksNotifications} from "./TasksNotifications";
 import {TasksPrimaryNav} from "./TasksPrimaryNav";
 import {TasksContextTabs} from "./TasksContextTabs";
@@ -171,17 +171,14 @@ export function TasksV2Connected(){
    <Link href="/tasks" className="mt2-brand"><TenantIdentity/></Link>
    <div className="mt2-product">My Tasks <span>CONNECTED WORK</span></div>
    <TenantVendorAttribution className="mt2-vendor-attribution"/>
-   <ApplicationSwitcher current="tasks"/>
    <div className="mt2-sidebar-heading">TASKS</div>
    <TasksPrimaryNav section="connected"/>
    <div className="mt2-sidebar-bottom"><Link href="/tasks">← Return to My Day</Link></div>
   </aside>
   <main className="mt2-main">
-   <header className="mt2-header">
-    <button type="button" className="mt2-mobile-menu" onClick={()=>setMobileNav(true)} aria-label="Open navigation">☰</button>
-    <div className="mt2-breadcrumb">MY TASKS <span>/</span> Connected Work</div>
-    <div className="mt2-header-actions"><TasksNotifications/><span className="mt2-sync"><i/> Your accessible tasks only</span></div>
-   </header>
+   <SuiteHeader current="tasks"
+    context={<><button type="button" className="mt2-mobile-menu" onClick={()=>setMobileNav(true)} aria-label="Open navigation">☰</button><div className="mt2-breadcrumb">MY TASKS <span>/</span> Connected Work</div></>}
+    actions={<div className="mt2-header-actions"><TasksNotifications/><span className="mt2-sync"><i/> Your accessible tasks only</span></div>}/>
    <div className="mt2-page mt2-connected-page">
     <div className="mt2-heading"><div><p className="mt2-eyebrow">WORK TOGETHER · STAY IN CONTEXT</p><h1>Connected work, made simple.</h1><p className="mt2-subtitle">A clear view of shared tasks, delegated work, CRM follow-ups and Learning Portal links.</p></div></div>
     <TasksContextTabs context="all" active="connected"/>
