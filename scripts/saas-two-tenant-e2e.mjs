@@ -926,6 +926,38 @@ async function run(){
      await page.getByRole("heading",{name:"Add Course",exact:true}).waitFor({timeout:30000});
      assert(await page.locator("fieldset[disabled]").count()===0,"Original course creation form enabled");
      assert(await page.locator('a[href^="/admin"]').count()===0,"Course creation exposes no global Admin links");
+     // Submit through the actual original form using a non-global owner, and
+     // independently verify every persisted field of the synthetic course.
+     const courseTitle=name+"-full-course-"+(org===A?"a":"b");
+     const courseCode=courseTitle.toUpperCase();
+     const expectedDescription="Synthetic course persistence verification";
+     await page.locator("#field-title").fill(courseTitle);
+     await page.locator("#field-code").fill(courseCode);
+     await page.locator("#field-category").selectOption("Robotics & IoT");
+     await page.locator("#field-gradeRange").fill("5");
+     await page.locator("#field-plannedHours").fill("18");
+     await page.locator("textarea").first().fill(expectedDescription);
+     await page.getByRole("textbox",{name:"Add technology"}).fill("Arduino");
+     await page.getByRole("textbox",{name:"Add technology"}).press("Enter");
+     await page.getByText("Advanced course details (optional)",{exact:true}).click();
+     await page.locator("textarea").nth(1).fill("Build a sensor");
+     await page.locator("textarea").nth(2).fill("Smart lamp");
+     const savedResponse=page.waitForResponse(res=>res.request().method()==="POST"&&res.url().includes("/rest/v1/courses"),{timeout:30000});
+     await page.getByRole("button",{name:"Save course",exact:true}).click();
+     const saved=await savedResponse;
+     assert(saved.ok(),"Original CourseForm successfully writes a course via scoped REST (status "+saved.status()+")");
+     const responseBody=await saved.json();
+     const createdCourseId=Array.isArray(responseBody)?responseBody[0]?.id:responseBody?.id;
+     assert(typeof createdCourseId==="string","Course save returns actual generated ID");
+     adoptedCourseIds.push(createdCourseId);
+     const {data:stored,error:storedError}=await admin.from("courses").select("*").eq("id",createdCourseId).single();
+     assert(!storedError&&stored?.saas_org_id===org&&stored.title===courseTitle&&stored.code===courseCode&&stored.category==="Robotics & IoT"&&stored.grade_from===5&&Number(stored.planned_hours)===18&&stored.total_sessions===18&&stored.description===expectedDescription&&stored.technologies?.includes("Arduino")&&stored.outcomes?.includes("Build a sensor")&&stored.projects?.includes("Smart lamp")&&stored.status==="draft","CourseForm persists full representative configuration and owning organization");
+     const ownList=await request(multi,"GET","/api/platform/academy/courses?organizationId="+org);
+     const foreignList=await request(multi,"GET","/api/platform/academy/courses?organizationId="+(org===A?B:A));
+     assert(ownList.status===200&&ownList.body?.data?.some(row=>row.id===createdCourseId),"Course insert creates canonical organization ownership link");
+     assert(foreignList.status===200&&!foreignList.body?.data?.some(row=>row.id===createdCourseId),"Created course is excluded from the other organization");
+     await page.waitForURL("**/courses/"+createdCourseId+"?created=1",{timeout:30000});
+
      await page.goto(base+"/"+school.slug+"/manage/courses",{waitUntil:"domcontentloaded"});
      await page.getByRole("heading",{name:"Courses",exact:true}).waitFor({timeout:30000});
      await page.locator("select").filter({hasText:"All statuses"}).selectOption("all");
@@ -949,8 +981,23 @@ async function run(){
      assert(await page.getByRole("cell",{name:foreign,exact:false}).count()===0,"Original Trainer Directory pilot excludes foreign trainer");
      assert(await page.locator('a[href^="/admin"]').count()===0,"Read-only Trainer pilot exposes no global Admin links");
      await page.goto(base+"/"+school.slug+"/manage/students",{waitUntil:"domcontentloaded"});
-     await page.getByText(student,{exact:true}).first().waitFor({timeout:30000});
-     assert(await page.getByText(foreignStudent,{exact:true}).count()===0,"Original student repository excludes foreign student");
+     // Wait for the authorized directory, then search for the fixture independent
+     // of pagination. Capture only safe diagnostic counts on failure.
+     await page.getByRole("heading",{name:"Students",exact:true}).waitFor({timeout:30000});
+     const studentSearch=page.getByPlaceholder("Search student, school, city or parent…");
+     try{
+      await studentSearch.fill(student);
+      await page.getByText(student,{exact:true}).first().waitFor({timeout:45000});
+      await studentSearch.fill(foreignStudent);
+      // The local search must exclude foreign records, not merely the current page.
+      await page.getByText("No students match the selected filters.",{exact:true}).waitFor({timeout:15000});
+      assert(await page.getByText(foreignStudent,{exact:true}).count()===0,"Original student repository excludes foreign student");
+      await studentSearch.fill(student);
+     }catch(error){
+      const selected=await page.evaluate(()=>sessionStorage.getItem("robotronix_saas_active_organization"));
+      console.error("Student directory diagnostic: selectedMatches="+(selected===org)+", alerts="+await page.getByRole("alert").count()+", tableRows="+await page.locator("tbody tr").count());
+      throw error;
+     }
      // Phase 1E: inspect downloaded workbook cells, not just the presence of an export button.
      const ownId=org===A?sa:sb,foreignId=org===A?sb:sa;
      const ownEnrollment=org===A?ea:null;
