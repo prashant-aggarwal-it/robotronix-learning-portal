@@ -122,7 +122,7 @@ export function AppShell({ role, children, tenantAcademy }: { role: UserRole; ch
   const tenantNav=tenantAcademy?[
    {label:"Overview",href:tenantBase,group:"Workspace"},
    {label:"Students",href:tenantBase+"/students",group:"Academy records"},
-   ...(["trainers","courses","enrollments"] as const).map(kind=>({label:kind[0].toUpperCase()+kind.slice(1),href:tenantBase+"/records?kind="+kind,group:"Academy records"})),
+   ...(["trainers","courses","enrollments"] as const).map(kind=>({label:kind[0].toUpperCase()+kind.slice(1),href:tenantBase+"/"+kind,group:"Academy records"})),
    {label:"Team invitations",href:"/workspace/invitations",group:"Settings"},
    {label:"Academy email",href:tenantBase+"/email",group:"Settings"},
    {label:"Suite workspace",href:"/workspace",group:"Workspace"}
@@ -138,10 +138,10 @@ export function AppShell({ role, children, tenantAcademy }: { role: UserRole; ch
           {role==="admin"?
             [...new Set((tenantNav??navByRole.admin).map(item=>item.group||"Other"))].map(group=>{
               const items=(tenantNav??navByRole.admin).filter(item=>(item.group||"Other")===group&&(item.href!=="/tasks"||hasTasksAccess));
-              const includesActive=items.some(item=>tenantAcademy?(pathname===item.href.split("?")[0]||(item.href===tenantBase+"/students"&&pathname.startsWith(item.href+"/"))):isActive(pathname,item.href));
+              const includesActive=items.some(item=>tenantAcademy?(pathname===item.href.split("?")[0]||(item.href!==tenantBase&&pathname.startsWith(item.href+"/"))):isActive(pathname,item.href));
               return <details key={group} className="suiteNavSection" open={includesActive||group==="Workspace"?true:undefined}>
                 <summary className="navGroupLabel">{group}<span aria-hidden="true">⌄</span></summary>
-                {items.map(item=><Link key={item.href} className={tenantAcademy?((item.href.includes("?")?item.href.endsWith("kind="+tenantAcademy.activeKind):(pathname===item.href||(item.href===tenantBase+"/students"&&pathname.startsWith(item.href+"/"))))?"active":""):isActive(pathname,item.href)?"active":""} href={item.href} title={sidebarCollapsed?item.label:undefined} aria-label={item.label}>
+                {items.map(item=><Link key={item.href} className={tenantAcademy?((item.href.includes("?")?item.href.endsWith("kind="+tenantAcademy.activeKind):(pathname===item.href||(item.href!==tenantBase&&pathname.startsWith(item.href+"/"))))?"active":""):isActive(pathname,item.href)?"active":""} href={item.href} title={sidebarCollapsed?item.label:undefined} aria-label={item.label}>
                   <AdminSidebarIcon href={tenantAcademy&&item.href.includes("kind=")?"/admin/"+item.href.split("kind=")[1]:item.href}/><span className="navItemText">{item.label}</span>
                 </Link>)}
               </details>;

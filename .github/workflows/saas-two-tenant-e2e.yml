@@ -53,6 +53,9 @@ on:
       - components/AppShell.tsx
       - components/admin/StudentForm.tsx
       - features/academy/students/**
+      - features/academy/courses/**
+      - features/academy/enrollments/**
+      - components/admin/CourseForm.tsx
       - app/admin/students/**
       - database/saas/103_option1_shared_student_profile.sql
       - database/saas/104_option1_student_delete_dependency_guard.sql

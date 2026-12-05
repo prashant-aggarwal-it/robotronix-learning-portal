@@ -102,7 +102,7 @@ function AuthorizedRecords({academySlug,orgId,kind}:{academySlug:string;orgId:st
  const toggleSort=(column:string)=>{if(sortKey===column)setSortDir(d=>d==="asc"?"desc":"asc");else{setSortKey(column);setSortDir("asc");}setPage(1)};
  if(kind==="students")return <main className="authPage"><div className="authCard" role="status">Opening shared Student Directory…</div></main>;
  return <AppShell role="admin" tenantAcademy={{slug:academySlug,activeKind:kind}}>
-  <AdminPageHeader title="Academy records" description="Manage students, trainers, courses and enrollments with organization-specific permissions." actions={kind==="trainers"?<Link className="button ghost" href={"/"+academySlug+"/manage/trainers"}>Open trainer directory (read-only)</Link>:undefined}/>
+  <AdminPageHeader title="Academy records" description="Manage students, trainers, courses and enrollments with organization-specific permissions." actions={<Link className="button ghost" href={"/"+academySlug+"/manage/"+kind}>Open full directory</Link>}/>
   <div style={{maxWidth:1180,margin:"auto"}}>
 
   <nav aria-label="Record types" style={{display:"flex",gap:10,margin:"24px 0",flexWrap:"wrap"}}>{kinds.map(k=><Link key={k} href={"/"+academySlug+"/manage/records?kind="+k} className={"button "+(k===kind?"":"secondary")} aria-current={k===kind?"page":undefined}>{label(k)}</Link>)}</nav>
