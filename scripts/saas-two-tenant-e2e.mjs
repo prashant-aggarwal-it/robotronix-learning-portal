@@ -1031,7 +1031,16 @@ async function run(){
      assert(all.students.length>=active.students.length,"Entire workbook contains at least the active scope");
      if(org===B)assert(all.students.some(row=>row["Student ID"]===richId&&row["Parent Login Email"]==="family-b@example.invalid"),"School B workbook includes verified guardian contact");
      await page.goto(base+"/"+school.slug+"/manage/students/"+ownId,{waitUntil:"domcontentloaded"});
-     await page.getByRole("heading",{name:student,exact:true}).waitFor({timeout:30000});
+     try{
+      await page.getByRole("heading",{name:student,exact:true}).waitFor({timeout:30000});
+      await page.getByRole("region",{name:"Current learning summary"}).waitFor({timeout:30000});
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Export learner"&&!b.disabled),null,{timeout:30000});
+     }catch(error){
+      const selected=await page.evaluate(()=>sessionStorage.getItem("robotronix_saas_active_organization"));
+      const profileApi=await request(multi,"GET","/api/platform/academy-students/"+ownId+"?organizationId="+org);
+      console.error("Student profile diagnostic: selectedMatches="+(selected===org)+", API status="+profileApi.status+", alerts="+await page.getByRole("alert").count()+", loading="+await page.getByText("Loading student profile…",{exact:true}).count()+", notFound="+await page.getByText("Student profile not found.",{exact:true}).count());
+      throw error;
+     }
      const profileDownload=page.waitForEvent("download",{timeout:30000});
      await page.getByRole("button",{name:"Export learner",exact:true}).click();
      const profileWorkbook=await readAcademyWorkbook(await profileDownload);
