@@ -12,6 +12,9 @@ on:
       - fix/platform-admin-customer-hub-audit
     paths:
       - scripts/saas-two-tenant-e2e.mjs
+      - scripts/academy-workbook-assertions.mjs
+      - lib/export-students.ts
+      - lib/export-workbook.ts
       - scripts/saas-phase3c-invitations-e2e.mjs
       - app/api/connect/workspaces/**/admissions/route.ts
       - app/api/platform/organization-links/route.ts

@@ -3,6 +3,7 @@
 import {createClient} from "@supabase/supabase-js";
 import {randomBytes,randomUUID} from "node:crypto";
 import {spawn} from "node:child_process";
+import {readAcademyWorkbook} from "./academy-workbook-assertions.mjs";
 
 const EXPECTED_REF="uzzuquxeeqonxeqcuohh";
 const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -909,6 +910,47 @@ async function run(){
      await page.goto(base+"/"+school.slug+"/manage/students",{waitUntil:"domcontentloaded"});
      await page.getByText(student,{exact:true}).first().waitFor({timeout:30000});
      assert(await page.getByText(foreignStudent,{exact:true}).count()===0,"Original student repository excludes foreign student");
+     // Phase 1E: inspect downloaded workbook cells, not just the presence of an export button.
+     const ownId=org===A?sa:sb,foreignId=org===A?sb:sa;
+     const ownEnrollment=org===A?ea:null;
+     const search=page.getByPlaceholder("Search student, school, city or parent…");
+     async function exportScope(label){
+      await page.getByRole("button",{name:"Export Excel",exact:true}).click();
+      await page.getByRole("radio",{name:label}).check();
+      const pending=page.waitForEvent("download",{timeout:30000});
+      await page.getByRole("button",{name:"Export selected records"}).click();
+      const workbook=await readAcademyWorkbook(await pending);
+      await page.getByRole("heading",{name:"Export students to Excel"}).waitFor({state:"hidden"});
+      assert(!workbook.xml.includes(foreignId)&&!workbook.xml.includes(foreignStudent)&&!workbook.xml.includes(foreign),"XLSX contains no foreign tenant student or trainer");
+      assert(!workbook.xml.includes(org===A?cb:ca)&&!workbook.xml.includes(org===A?tb:ta),"XLSX contains no foreign course or trainer IDs");
+      assert(workbook.students.some(row=>row["Student ID"]===ownId),"XLSX contains authorized student");
+      if(ownEnrollment){
+       const row=workbook.enrollments.find(row=>row["Enrollment ID"]===ownEnrollment);
+       assert(row?.Student===student&&row?.Course==="SaaS E2E Course A"&&row?.Trainer===own,"XLSX contains original enrollment and related names");
+       assert(row["Classes Attended"]!==""&&row["Progress %"]!=="","XLSX retains original calculated progress and attendance fields");
+      }
+      return workbook;
+     }
+     await search.fill(student);
+     await page.getByText(student,{exact:true}).first().waitFor({timeout:30000});
+     const filtered=await exportScope(/All matching current search and filters/);
+     assert(filtered.students.length===1,"Filtered workbook includes exactly the selected learner");
+     const currentPage=await exportScope(/Current page only/);
+     assert(currentPage.students.length===1,"Current-page workbook respects filtered selection");
+     await search.fill("");
+     const active=await exportScope(/All non-archived learners/);
+     const all=await exportScope(/Entire loaded directory/);
+     assert(all.students.length>=active.students.length,"Entire workbook contains at least the active scope");
+     if(org===B)assert(all.students.some(row=>row["Student ID"]===richId&&row["Parent Login Email"]==="family-b@example.invalid"),"School B workbook includes verified guardian contact");
+     await page.goto(base+"/"+school.slug+"/manage/students/"+ownId,{waitUntil:"domcontentloaded"});
+     await page.getByRole("heading",{name:student,exact:true}).waitFor({timeout:30000});
+     const profileDownload=page.waitForEvent("download",{timeout:30000});
+     await page.getByRole("button",{name:"Export learner",exact:true}).click();
+     const profileWorkbook=await readAcademyWorkbook(await profileDownload);
+     assert(profileWorkbook.students.length===1&&profileWorkbook.students[0]["Student ID"]===ownId,"Profile XLSX contains only the selected learner");
+     assert(!profileWorkbook.xml.includes(foreignId)&&!profileWorkbook.xml.includes(foreignStudent),"Profile XLSX excludes foreign tenant records");
+     if(ownEnrollment)assert(profileWorkbook.enrollments.some(row=>row["Enrollment ID"]===ownEnrollment),"Profile XLSX preserves enrollment history");
+
     }
    }finally{await context.close();}
   }finally{

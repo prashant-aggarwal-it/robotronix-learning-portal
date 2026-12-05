@@ -7,7 +7,9 @@ import {exportWorkbook} from "./export-workbook";
 function dateLabel(value?:string){if(!value)return "";return new Intl.DateTimeFormat("en-IN",{day:"2-digit",month:"short",year:"numeric"}).format(new Date(`${value}T12:00:00`));}
 
 export async function exportStudentWorkbook(input:{students:StudentAdminRecord[];enrollments:EnrollmentAdminRecord[];courses:CourseAdminRecord[];trainers:TrainerAdminRecord[];cohorts:CohortAdminRecord[]}){
-  const {students,enrollments,courses,trainers,cohorts}=input;
+  const {students,courses,trainers,cohorts}=input;
+  const studentIds=new Set(students.map(student=>student.id));
+  const enrollments=input.enrollments.filter(enrollment=>studentIds.has(enrollment.studentId));
   const courseName=(id:string)=>courses.find(c=>c.id===id)?.title??id;
   const trainerName=(id:string)=>trainers.find(t=>t.id===id)?.fullName??"Unassigned";
   const cohortName=(id?:string)=>id?cohorts.find(c=>c.id===id)?.name??id:"";
