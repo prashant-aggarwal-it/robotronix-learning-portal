@@ -544,8 +544,14 @@ async function run(){
     await suiteHeader.getByRole("navigation",{name:"Switch application"}).waitFor({timeout:30000});
     assert(await suiteHeader.getByRole("navigation",{name:"Switch application"}).isVisible(),
      label+" shared Suite application navigation above original Academy sidebar");
-    assert(await suiteHeader.getByRole("combobox",{name:"Active organization"}).isVisible(),
+    // Product navigation and organization discovery use separate asynchronous requests.
+    // Wait for the actual selector, then verify both its visibility and selected tenant.
+    const headerPicker=suiteHeader.getByRole("combobox",{name:"Active organization"});
+    await headerPicker.waitFor({state:"visible",timeout:30000});
+    assert(await headerPicker.isVisible(),
      label+" Academy displays verified organization selector in common Suite header");
+    assert(await headerPicker.inputValue()===org,
+     label+" Academy organization selector matches the verified route tenant");
     assert(await page.locator('a[href^="/admin"]').count()===0,
      label+" SaaS Academy does not expose global legacy Admin routes");
     await page.goto(base+"/"+selectedOrg.slug+"/manage/records?kind=students",{waitUntil:"domcontentloaded"});
