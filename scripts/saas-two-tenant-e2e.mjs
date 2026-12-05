@@ -921,6 +921,14 @@ async function run(){
      await page.goto(base+"/"+school.slug+"/manage/courses",{waitUntil:"domcontentloaded"});
      await page.getByRole("heading",{name:"Courses",exact:true}).waitFor({timeout:30000});
      await page.locator("select").filter({hasText:"All statuses"}).selectOption("all");
+     assert(await page.getByRole("link",{name:"+ Add Course",exact:true}).count()===1,"Original course creation available in tenant directory");
+     await page.getByRole("link",{name:"+ Add Course",exact:true}).click();
+     await page.getByRole("heading",{name:"Add Course",exact:true}).waitFor({timeout:30000});
+     assert(await page.locator("fieldset[disabled]").count()===0,"Original course creation form enabled");
+     assert(await page.locator('a[href^="/admin"]').count()===0,"Course creation exposes no global Admin links");
+     await page.goto(base+"/"+school.slug+"/manage/courses",{waitUntil:"domcontentloaded"});
+     await page.getByRole("heading",{name:"Courses",exact:true}).waitFor({timeout:30000});
+     await page.locator("select").filter({hasText:"All statuses"}).selectOption("all");
      const ownCourse=org===A?ca:cb,foreignCourse=org===A?cb:ca;
      const courseLink=page.locator('a[href$="/courses/'+ownCourse+'"]').first();
      await courseLink.waitFor({timeout:30000});

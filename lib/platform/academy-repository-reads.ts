@@ -1,11 +1,11 @@
 "use client";
 import {createClient} from "@supabase/supabase-js";
 import {getSupabaseBrowserClient,getAcademyBrowserOrganizationContext} from "@/lib/supabase/browser";
-import {listAdminStudents,listAdminCourses,listAdminTrainers,listAdminEnrollments,listAdminCohorts,listScheduleEvents} from "@/lib/repository";
+import {listAdminStudents,listAdminCourses,listAdminTrainers,listAdminEnrollments,listAdminCohorts,listScheduleEvents,createAdminCourse} from "@/lib/repository";
 
 /** Explicit request-local tenant scope, using the ordinary authenticated token.
  * No service key, global role change or parallel data model. RLS authorizes every row.
- * Do not use this client for mutations or authentication operations. */
+ * Only explicitly verified single-operation mutations may use this client; never use it for authentication operations. */
 async function scopedReads(organizationId:string){
  const browser=getSupabaseBrowserClient();
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -39,4 +39,13 @@ export async function loadAcademyDashboardReads(organizationId:string){
  ]);
  await assertCurrent();
  return {students,trainers,courses,enrollments,events};
+}
+
+/** Existing INSERT RLS and ownership triggers authorize and attach a new course atomically. */
+export async function createAcademyCourse(organizationId:string,input:Parameters<typeof createAdminCourse>[0]){
+ const {client,assertCurrent}=await scopedReads(organizationId);
+ await assertCurrent();
+ const result=await createAdminCourse(input,client);
+ await assertCurrent();
+ return result;
 }
